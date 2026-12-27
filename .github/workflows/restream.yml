@@ -40,25 +40,19 @@ jobs:
           FB_URL: ${{ secrets.FB_RTMP }}
           YT_URL: ${{ secrets.YT_RTMP }}
         run: |
-          echo "=== بدء الفحص ==="
           if [ ! -f "logo.png" ]; then
             echo "❌ خطأ: ملف logo.png غير موجود في المستودع!"
             exit 1
           fi
-          echo "✅ ملف logo.png موجود."
-
           if [ -z "$FB_URL" ] && [ -z "$YT_URL" ]; then
             echo "❌ خطأ: لم تقم بإضافة FB_RTMP ولا YT_RTMP في Secrets!"
             exit 1
           fi
-          echo "✅ مفاتيح البث مضافة."
-
-          echo "⏳ جاري فحص رابط البث..."
           if ! timeout 15 ffprobe -v error -show_entries stream=codec_type -of default=noprint_wrappers=1 "$SOURCE_URL"; then
-            echo "❌ خطأ: رابط البث لا يعمل أو متوقف حالياً أو لا يمكن الوصول إليه!"
+            echo "❌ خطأ: رابط البث لا يعمل أو متوقف حالياً!"
             exit 1
           fi
-          echo "✅ رابط البث شغال بنجاح!"
+          echo "✅ كل شيء جاهز!"
 
       - name: بدء البث المباشر بتصميم القناة الفضائية
         env:
@@ -70,30 +64,35 @@ jobs:
           FB_URL: ${{ secrets.FB_RTMP }}
           YT_URL: ${{ secrets.YT_RTMP }}
         run: |
-          FONT="/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
+          FONT="/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf"
+          if [ ! -f "$FONT" ]; then
+            FONT="/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
+          fi
           if [ ! -f "$FONT" ]; then
             FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           fi
 
           LOC_FILTER=""
           if [ -n "$LOCATION_TEXT" ]; then
-            LOC_FILTER="[v_main]drawbox=x=iw-360:y=ih-96:w=360:h=38:color=0x06382E@0.9:t=fill,drawbox=x=iw-364:y=ih-96:w=4:h=38:color=white:t=fill,drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=20:x=w-tw-20:y=h-86[v_main];"
+            LOC_FILTER="[v_main]drawbox=x=iw-380:y=ih-122:w=365:h=40:color=0x06382E@0.92:t=fill,drawbox=x=iw-384:y=ih-122:w=4:h=40:color=white:t=fill,drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=21:x=w-tw-30:y=h-112[v_main];"
           fi
 
           ffmpeg -re -i "$SOURCE_URL" -i logo.png \
             -filter_complex "
               [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
-              [1:v]scale=115:-1[logo];
-              [bg][logo]overlay=W-w-25:20[v1];
-              [v1]drawbox=x=25:y=20:w=90:h=36:color=red@0.9:t=fill[v2];
-              [v2]drawtext=fontfile='$FONT':text='LIVE':fontcolor=white:fontsize=22:x=42:y=28[v3];
-              [v3]drawbox=x=0:y=ih-54:w=iw-166:h=54:color=0x0B5345@0.92:t=fill[v4];
-              [v4]drawbox=x=0:y=ih-54:w=6:h=54:color=white:t=fill[v5];
-              [v5]drawbox=x=iw-166:y=ih-54:w=6:h=54:color=white:t=fill[v6];
-              [v6]drawbox=x=iw-160:y=ih-54:w=160:h=54:color=0x06382E@0.95:t=fill[v7];
-              [v7]drawtext=fontfile='$FONT':text='%{localtime\:%H\\:%M}':fontcolor=white:fontsize=24:x=w-110:y=h-38:enable='lt(mod(t\,20)\,10)'[v8];
-              [v8]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=white:fontsize=18:x=w-150:y=h-36:enable='gte(mod(t\,20)\,10)'[v9];
-              [v9]drawtext=fontfile='$FONT':text='$TICKER_TEXT':fontcolor=white:fontsize=24:x=w-170-mod(t*95\,w+tw):y=h-38[v_main];
+              [1:v]scale=125:125:force_original_aspect_ratio=decrease[logo];
+              [bg][logo]overlay=25:20[v1];
+              [v1]drawbox=x=25:y=115:w=110:h=34:color=red@0.9:t=fill[v2];
+              [v2]drawtext=fontfile='$FONT':text='LIVE':fontcolor=white:fontsize=21:x=25+(110-tw)/2:y=122:enable='lt(mod(t\,10)\,5)'[v3];
+              [v3]drawtext=fontfile='$FONT':text='مباشر':fontcolor=white:fontsize=22:x=25+(110-tw)/2:y=120:enable='gte(mod(t\,10)\,5)'[v4];
+              [v4]drawbox=x=15:y=ih-72:w=iw-215:h=54:color=0x0B5345@0.92:t=fill[v5];
+              [v5]drawtext=fontfile='$FONT':text='$TICKER_TEXT':fontcolor=white:fontsize=25:x=mod(t*95\,w+tw)-tw:y=h-56[v6];
+              [v6]drawbox=x=15:y=ih-72:w=5:h=54:color=white:t=fill[v7];
+              [v7]drawbox=x=iw-200:y=ih-72:w=5:h=54:color=white:t=fill[v8];
+              [v8]drawbox=x=iw-195:y=ih-72:w=180:h=54:color=0x06382E@0.98:t=fill[v9];
+              [v9]drawbox=x=iw-195:y=ih-72:w=180:h=54:color=white:t=3[v10];
+              [v10]drawtext=fontfile='$FONT':text='%{localtime\:%H\\:%M}':fontcolor=white:fontsize=26:x=(w-195)+(180-tw)/2:y=h-57:enable='lt(mod(t\,20)\,10)'[v11];
+              [v11]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=white:fontsize=21:x=(w-195)+(180-tw)/2:y=h-55:enable='gte(mod(t\,20)\,10)'[v_main];
               ${LOC_FILTER}
               [v_main]null[outv]
             " \
