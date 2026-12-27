@@ -10,7 +10,7 @@ on:
       hijri_date:
         description: 'التاريخ الهجري (يتقلب مع الساعة كل 10 ثوانٍ)'
         required: true
-        default: 'رحب الاصب 17'
+        default: '17 رجب'
       location_text:
         description: 'عنوان/مكان البث فوق الشريط (اختياري - اتركه فارغاً للإخفاء)'
         required: false
@@ -31,8 +31,34 @@ jobs:
 
       - name: تثبيت FFmpeg والخطوط
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+
+      - name: فحص تشخيصي (معرفة سبب أي مشكلة)
+        env:
+          SOURCE_URL: ${{ github.event.inputs.source_url }}
+          FB_URL: ${{ secrets.FB_RTMP }}
+          YT_URL: ${{ secrets.YT_RTMP }}
+        run: |
+          echo "=== بدء الفحص ==="
+          if [ ! -f "logo.png" ]; then
+            echo "❌ خطأ: ملف logo.png غير موجود في المستودع!"
+            exit 1
+          fi
+          echo "✅ ملف logo.png موجود."
+
+          if [ -z "$FB_URL" ] && [ -z "$YT_URL" ]; then
+            echo "❌ خطأ: لم تقم بإضافة FB_RTMP ولا YT_RTMP في Secrets!"
+            exit 1
+          fi
+          echo "✅ مفاتيح البث مضافة."
+
+          echo "⏳ جاري فحص رابط البث..."
+          if ! timeout 15 ffprobe -v error -show_entries stream=codec_type -of default=noprint_wrappers=1 "$SOURCE_URL"; then
+            echo "❌ خطأ: رابط البث لا يعمل أو متوقف حالياً أو لا يمكن الوصول إليه!"
+            exit 1
+          fi
+          echo "✅ رابط البث شغال بنجاح!"
 
       - name: بدء البث المباشر بتصميم القناة الفضائية
         env:
@@ -49,7 +75,6 @@ jobs:
             FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           fi
 
-          # شريط العنوان الاختياري فوق الشريط الإخباري
           LOC_FILTER=""
           if [ -n "$LOCATION_TEXT" ]; then
             LOC_FILTER="[v_main]drawbox=x=iw-360:y=ih-96:w=360:h=38:color=0x06382E@0.9:t=fill,drawbox=x=iw-364:y=ih-96:w=4:h=38:color=white:t=fill,drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=20:x=w-tw-20:y=h-86[v_main];"
