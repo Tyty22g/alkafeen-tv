@@ -1,0 +1,78 @@
+name: Alkafeen TV Channel (720p FB + YT)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: 'رابط استلام البث (RTMP أو M3U8)'
+        required: true
+        default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
+      hijri_date:
+        description: 'التاريخ الهجري (يتقلب مع الساعة كل 10 ثوانٍ)'
+        required: true
+        default: 'رحب الاصب 17'
+      location_text:
+        description: 'عنوان/مكان البث فوق الشريط (اختياري - اتركه فارغاً للإخفاء)'
+        required: false
+        default: ''
+      ticker_text:
+        description: 'نص الشريط الإخباري (الأدعية)'
+        required: true
+        default: 'اللهم صل على محمد وآل محمد  ✦  اللهم عجل لوليك الفرج  ✦  نسألكم الدعاء'
+
+jobs:
+  restream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: سحب ملفات المستودع (اللوجو)
+        uses: actions/checkout@v4
+
+      - name: تثبيت FFmpeg والخطوط
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+
+      - name: بدء البث المباشر بتصميم القناة الفضائية
+        env:
+          TZ: Asia/Baghdad
+          SOURCE_URL: ${{ github.event.inputs.source_url }}
+          HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
+          LOCATION_TEXT: ${{ github.event.inputs.location_text }}
+          TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
+          FB_URL: ${{ secrets.FB_RTMP }}
+          YT_URL: ${{ secrets.YT_RTMP }}
+        run: |
+          FONT="/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
+          if [ ! -f "$FONT" ]; then
+            FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          fi
+
+          # شريط العنوان الاختياري فوق الشريط الإخباري
+          LOC_FILTER=""
+          if [ -n "$LOCATION_TEXT" ]; then
+            LOC_FILTER="[v_main]drawbox=x=iw-360:y=ih-96:w=360:h=38:color=0x06382E@0.9:t=fill,drawbox=x=iw-364:y=ih-96:w=4:h=38:color=white:t=fill,drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=20:x=w-tw-20:y=h-86[v_main];"
+          fi
+
+          ffmpeg -re -i "$SOURCE_URL" -i logo.png \
+            -filter_complex "
+              [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
+              [1:v]scale=115:-1[logo];
+              [bg][logo]overlay=W-w-25:20[v1];
+              [v1]drawbox=x=25:y=20:w=90:h=36:color=red@0.9:t=fill[v2];
+              [v2]drawtext=fontfile='$FONT':text='LIVE':fontcolor=white:fontsize=22:x=42:y=28[v3];
+              [v3]drawbox=x=0:y=ih-54:w=iw-166:h=54:color=0x0B5345@0.92:t=fill[v4];
+              [v4]drawbox=x=0:y=ih-54:w=6:h=54:color=white:t=fill[v5];
+              [v5]drawbox=x=iw-166:y=ih-54:w=6:h=54:color=white:t=fill[v6];
+              [v6]drawbox=x=iw-160:y=ih-54:w=160:h=54:color=0x06382E@0.95:t=fill[v7];
+              [v7]drawtext=fontfile='$FONT':text='%{localtime\:%H\\:%M}':fontcolor=white:fontsize=24:x=w-110:y=h-38:enable='lt(mod(t\,20)\,10)'[v8];
+              [v8]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=white:fontsize=18:x=w-150:y=h-36:enable='gte(mod(t\,20)\,10)'[v9];
+              [v9]drawtext=fontfile='$FONT':text='$TICKER_TEXT':fontcolor=white:fontsize=24:x=w-170-mod(t*95\,w+tw):y=h-38[v_main];
+              ${LOC_FILTER}
+              [v_main]null[outv]
+            " \
+            -map "[outv]" -map 0:a \
+            -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
+            -c:a aac -b:a 128k -ar 44100 \
+            -f tee "[f=flv:onfail=ignore]$FB_URL|[f=flv:onfail=ignore]$YT_URL"
