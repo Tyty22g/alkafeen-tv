@@ -32,7 +32,7 @@ jobs:
       - name: تثبيت FFmpeg والخطوط
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          sudo apt-get install -y -qq ffmpeg fonts-hosny-amiri fontconfig
 
       - name: فحص تشخيصي (معرفة سبب أي مشكلة)
         env:
@@ -64,28 +64,26 @@ jobs:
           FB_URL: ${{ secrets.FB_RTMP }}
           YT_URL: ${{ secrets.YT_RTMP }}
         run: |
-          FONT="/usr/share/fonts/truetype/noto/NotoKufiArabic-Bold.ttf"
-          if [ ! -f "$FONT" ]; then
-            FONT="/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf"
-          fi
-          FONT_EN="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          FONT=$(fc-match -f '%{file}' 'Amiri:bold')
+          FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
           LOC_FILTER=""
           if [ -n "$LOCATION_TEXT" ]; then
-            LOC_FILTER="[v_main]drawbox=x=15:y=ih-108:w=360:h=36:color=0x0B5345@0.92:t=fill,drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=19:x=25:y=h-99[v_main];"
+            LOC_FILTER="[v_main]drawbox=x=15:y=ih-108:w=360:h=36:color=0x06382E@0.92:t=fill,drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=19:x=25:y=h-99[v_main];"
           fi
 
           ffmpeg -re -i "$SOURCE_URL" -i logo.png \
             -filter_complex "
               [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
-              [bg]drawbox=x=15:y=ih-62:w=iw-280:h=40:color=white@0.92:t=fill[v1];
-              [v1]drawtext=fontfile='$FONT':text='$TICKER_TEXT':fontcolor=black:fontsize=22:x=mod(t*95\,w+tw)-tw:y=h-52[v2];
-              [1:v]scale=95:95:force_original_aspect_ratio=decrease[logo];
-              [v2][logo]overlay=W-260:H-110[v3];
-              [v3]drawbox=x=iw-155:y=ih-116:w=140:h=28:color=0x0B5345@0.95:t=fill[v4];
-              [v4]drawtext=fontfile='$FONT':text='مباشر':fontcolor=white:fontsize=17:x=(w-155)+(140-tw)/2:y=h-111[v5];
+              [bg]drawbox=x=15:y=ih-62:w=iw-280:h=40:color=0x0B5345@0.92:t=fill[v1];
+              [v1]drawtext=fontfile='$FONT':text='$TICKER_TEXT':fontcolor=white:fontsize=22:x=mod(t*95\,w+tw)-tw:y=h-52[v2];
+              [v2]drawbox=x=iw-265:y=ih-114:w=105:h=96:color=black@0.75:t=fill[v2b];
+              [1:v]scale=95:90:force_original_aspect_ratio=decrease[logo];
+              [v2b][logo]overlay=W-260:H-110[v3];
+              [v3]drawbox=x=iw-155:y=ih-116:w=140:h=28:color=red@0.9:t=fill[v4];
+              [v4]drawtext=fontfile='$FONT':text='مباشر':fontcolor=white:fontsize=18:x=(w-155)+(140-tw)/2:y=h-112[v5];
               [v5]drawbox=x=iw-155:y=ih-86:w=140:h=28:color=black@0.82:t=fill[v6];
-              [v6]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=white:fontsize=17:x=(w-155)+(140-tw)/2:y=h-81[v7];
+              [v6]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=white:fontsize=17:x=(w-155)+(140-tw)/2:y=h-82[v7];
               [v7]drawbox=x=iw-155:y=ih-56:w=140:h=28:color=white@0.95:t=fill[v8];
               [v8]drawtext=fontfile='$FONT_EN':text='%{localtime\:%I\\:%M%p}':fontcolor=black:fontsize=18:x=(w-155)+(140-tw)/2:y=h-49[v_main];
               ${LOC_FILTER}
