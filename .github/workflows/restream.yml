@@ -1,4 +1,4 @@
-name: Alkafeen TV Channel (720p FB + YT)
+name: Alkafeen TV Channel (720p Multi-Stream)
 
 on:
   workflow_dispatch:
@@ -52,7 +52,7 @@ jobs:
       - name: تثبيت FFmpeg والخطوط
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fontconfig wget
+          sudo apt-get install -y -qq ffmpeg fontconfig wget fonts-noto-core
           wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
       - name: بدء البث المباشر
@@ -67,7 +67,12 @@ jobs:
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
           FB_URL: ${{ secrets.FB_RTMP }}
+          FB_URL_2: ${{ secrets.FB_RTMP_2 }}
           YT_URL: ${{ secrets.YT_RTMP }}
+          YT_URL_2: ${{ secrets.YT_RTMP_2 }}
+          YT_URL_3: ${{ secrets.YT_RTMP_3 }}
+          YT_URL_4: ${{ secrets.YT_RTMP_4 }}
+          YT_URL_5: ${{ secrets.YT_RTMP_5 }}
         run: |
           if [ -s "Cairo-Bold.ttf" ]; then
             FONT="$PWD/Cairo-Bold.ttf"
@@ -85,6 +90,14 @@ jobs:
             TICKER_BG="ticker_bg.png"
             EVENT_BG="event_bg.png"
           fi
+
+          TARGETS=""
+          for url in "$FB_URL" "$FB_URL_2" "$YT_URL" "$YT_URL_2" "$YT_URL_3" "$YT_URL_4" "$YT_URL_5"; do
+            if [ -n "$url" ]; then
+              [ -n "$TARGETS" ] && TARGETS="$TARGETS|"
+              TARGETS="${TARGETS}[f=flv:onfail=ignore]$url"
+            fi
+          done
 
           printf "%s" "$TICKER_TEXT" > ticker.txt
 
@@ -109,7 +122,7 @@ jobs:
 
           if [ -n "$LOCATION_TEXT" ] && [ -f "$EVENT_BG" ]; then
             EVENT_INPUT="-i $EVENT_BG"
-            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=24:x=1050-tw:y=h-126[v_main];"
+            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=26:x=1050-tw:y=h-128[v_main];"
           fi
 
           ffmpeg -re -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
@@ -118,16 +131,16 @@ jobs:
               [1:v]scale=1280:720[tbg];
               [bg][tbg]overlay=0:0[v1];
               [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:enable='lt(mod(t\,10)\,5)'[v2];
-              [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=32:x=92-tw/2:y=138:enable='gte(mod(t\,10)\,5)'[v3];
+              [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:enable='gte(mod(t\,10)\,5)'[v3];
               color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
-              [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=26:x=mod(t*95\,1070+tw)-tw:y=h-58[txt_layer];
+              [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=h-60[txt_layer];
               [v3][txt_layer]overlay=0:0[v4];
               [v4]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:enable='lt(mod(t\,20)\,10)'[v5];
-              [v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=22:x=1090:y=h-56:enable='gte(mod(t\,20)\,10)'[v_base];
+              [v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=25:x=1088:y=h-58:enable='gte(mod(t\,20)\,10)'[v_base];
               ${EVENT_FILTER}
               [v_main]null[outv]
             " \
             -map "[outv]" $AUDIO_MAP \
             -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
             -c:a aac -b:a 128k -ar 44100 \
-            -f tee "[f=flv:onfail=ignore]$FB_URL|[f=flv:onfail=ignore]$YT_URL"
+            -f tee "$TARGETS"
