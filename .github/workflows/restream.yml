@@ -7,18 +7,30 @@ on:
         description: 'رابط استلام البث (RTMP أو M3U8)'
         required: true
         default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
-      hijri_date:
-        description: 'التاريخ الهجري (يتقلب مع الساعة كل 10 ثوانٍ)'
+      theme:
+        description: 'طابع البث'
+        type: choice
         required: true
-        default: '17 رجب'
+        default: 'عادي'
+        options:
+          - 'عادي'
+          - 'حزن'
+      hijri_date:
+        description: 'التاريخ الهجري (مثال: 18 رجب)'
+        required: true
+        default: '18 رجب'
       location_text:
-        description: 'عنوان/مكان الحدث (اختياري - اتركه فارغاً لإخفاء الشريط العلوي)'
+        description: 'عنوان/مكان الحدث (اختياري - اتركه فارغاً للإخفاء)'
+        required: false
+        default: ''
+      audio_playlist:
+        description: 'اسم مجلد الصوتيات داخل audio (اختياري - اتركه فارغاً لصوت البث الأصلي)'
         required: false
         default: ''
       ticker_text:
         description: 'نص الشريط الإخباري (الأدعية)'
         required: true
-        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين. || اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً. || يا من تحل به عقد المكاره، ويا من يفثأ به حد الشدائد، ويا من يلتمس منه المخرج إلى روح الفرج، ذلت لقدرتك الصعاب، وتسببت بلطفك الأسباب، وجرى بقدرتك القضاء، ومضت على إرادتك الأشياء. || اللهم إني أسألك بحق محمد وآل محمد، أن تصلي على محمد وآل محمد، وأن تجعل عاقبة أمري خيراً، وأن تفرج عني كل هم وغم، وأن تقضي عني الدين، وتكشف عني البلاء، وترزقني من واسع فضلك، إنك على كل شيء قدير. || اللهم ارزقني شفاعة الحسين يوم الورود، وثبت لي قدم صدق عندك مع الحسين وأصحاب الحسين، الذين بذلوا مهجهم دون الحسين عليه السلام. || سبحان الله والحمد لله ولا إله إلا الله والله أكبر، ولا حول ولا قوة إلا بالله العلي العظيم، اللهم صل على محمد وآل محمد، واغفر للمؤمنين والمؤمنات، الأحياء منهم والأموات، برحمتك يا أرحم الراحمين.'
+        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين. || اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً.'
 
 jobs:
   restream:
@@ -26,7 +38,7 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: سحب ملفات المستودع (الصور)
+      - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
       - name: تثبيت FFmpeg والخطوط
@@ -34,32 +46,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-hosny-amiri fontconfig
 
-      - name: فحص تشخيصي
-        env:
-          SOURCE_URL: ${{ github.event.inputs.source_url }}
-          FB_URL: ${{ secrets.FB_RTMP }}
-          YT_URL: ${{ secrets.YT_RTMP }}
-        run: |
-          if [ ! -f "ticker_bg.png" ]; then
-            echo "❌ خطأ: ملف ticker_bg.png غير موجود!"
-            exit 1
-          fi
-          if [ -z "$FB_URL" ] && [ -z "$YT_URL" ]; then
-            echo "❌ خطأ: لم تقم بإضافة FB_RTMP ولا YT_RTMP في Secrets!"
-            exit 1
-          fi
-          if ! timeout 15 ffprobe -v error -show_entries stream=codec_type -of default=noprint_wrappers=1 "$SOURCE_URL"; then
-            echo "❌ خطأ: رابط البث لا يعمل أو متوقف حالياً!"
-            exit 1
-          fi
-          echo "✅ كل شيء جاهز!"
-
-      - name: بدء البث المباشر بتصميم القناة الفضائية
+      - name: بدء البث المباشر
         env:
           TZ: Asia/Baghdad
           SOURCE_URL: ${{ github.event.inputs.source_url }}
+          THEME: ${{ github.event.inputs.theme }}
           HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
+          AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
           FB_URL: ${{ secrets.FB_RTMP }}
           YT_URL: ${{ secrets.YT_RTMP }}
@@ -67,33 +61,64 @@ jobs:
           FONT=$(fc-match -f '%{file}' 'Amiri:bold')
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
-          # حفظ نص الأدعية الطويل في ملف نصي لتجنب أي أخطاء
-          printf "%s" "$TICKER_TEXT" > ticker.txt
-
-          if [ -n "$LOCATION_TEXT" ] && [ -f "event_bg.png" ]; then
-            EVENT_INPUT="-i event_bg.png"
-            EVENT_FILTER="[2:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=22:x=1050-tw:y=h-124[v_main];"
+          # اختيار صور الطابع (عادي أو حزن)
+          if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
+            TICKER_BG="sad_ticker_bg.png"
+            EVENT_BG="sad_event_bg.png"
           else
-            EVENT_INPUT=""
-            EVENT_FILTER="[v_base]null[v_main];"
+            TICKER_BG="ticker_bg.png"
+            EVENT_BG="event_bg.png"
           fi
 
-          ffmpeg -re -i "$SOURCE_URL" -i ticker_bg.png $EVENT_INPUT \
+          # عكس ترتيب التاريخ الهجري ليظهر الرقم ثم الشهر بشكل صحيح
+          HIJRI_FIXED=$(echo "$HIJRI_DATE" | awk '{if (NF==2) print $2, $1; else print $0}')
+          printf "%s" "$TICKER_TEXT" > ticker.txt
+
+          # تجهيز القائمة الصوتية إذا تم اختيارها
+          AUDIO_INPUT=""
+          AUDIO_MAP="-map 0:a"
+          if [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
+            echo "⏳ جاري تجهيز القائمة الصوتية: $AUDIO_PLAYLIST"
+            > list.txt
+            ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 2 -q:a 9 -acodec libmp3lame silence.mp3 -y -loglevel error
+            for f in "audio/$AUDIO_PLAYLIST"/*.mp3; do
+              [ -e "$f" ] && echo "file '$PWD/$f'" >> list.txt && echo "file '$PWD/silence.mp3'" >> list.txt
+            done
+            if [ -s list.txt ]; then
+              AUDIO_INPUT="-stream_loop -1 -f concat -safe 0 -i list.txt"
+              AUDIO_MAP="-map 2:a"
+            fi
+          fi
+
+          # تجهيز خلفية الحدث الاختيارية
+          EVENT_INPUT=""
+          EVENT_FILTER="[v_base]null[v_main];"
+          IDX_EV=2
+          if [ -n "$AUDIO_INPUT" ]; then IDX_EV=3; fi
+
+          if [ -n "$LOCATION_TEXT" ] && [ -f "$EVENT_BG" ]; then
+            EVENT_INPUT="-i $EVENT_BG"
+            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=22:x=1050-tw:y=h-124[v_main];"
+          fi
+
+          ffmpeg -re -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
             -filter_complex "
               [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
               [1:v]scale=1280:720[tbg];
               [bg][tbg]overlay=0:0[v1];
-              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=21:x=92-tw/2:y=151:enable='lt(mod(t\,10)\,5)'[v2];
-              [v2]drawtext=fontfile='$FONT':text='مباشر':fontcolor=white:fontsize=22:x=92-tw/2:y=148:enable='gte(mod(t\,10)\,5)'[v3];
-              [v3]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=24:x=mod(t*95\,1080+tw)-tw:y=h-56[v4];
-              [v4]drawbox=x=1085:y=ih-68:w=185:h=52:color=0x06382E@0.95:t=fill[v5];
+              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=27:x=92-tw/2:y=147:enable='lt(mod(t\,10)\,5)'[v2];
+              [v2]drawtext=fontfile='$FONT':text='مباشر':fontcolor=white:fontsize=28:x=92-tw/2:y=144:enable='gte(mod(t\,10)\,5)'[v3];
+              color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
+              [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=24:x=mod(t*95\,1070+tw)-tw:y=h-56[txt_layer];
+              [v3][txt_layer]overlay=0:0[v4];
+              [v4]drawbox=x=1085:y=ih-68:w=185:h=52:color=0x0B5345@0.95:t=fill[v5];
               [v5]drawbox=x=1085:y=ih-68:w=185:h=52:color=white:t=2[v6];
-              [v6]drawtext=fontfile='$FONT_EN':text='%{localtime\:%I\\:%M%p}':fontcolor=white:fontsize=22:x=1085+(185-tw)/2:y=h-52:enable='lt(mod(t\,20)\,10)'[v7];
-              [v7]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=white:fontsize=20:x=1085+(185-tw)/2:y=h-52:enable='gte(mod(t\,20)\,10)'[v_base];
+              [v6]drawtext=fontfile='$FONT_EN':text='%{localtime\:%H\:%M}':fontcolor=white:fontsize=26:x=1085+(185-tw)/2:y=h-54:enable='lt(mod(t\,20)\,10)'[v7];
+              [v7]drawtext=fontfile='$FONT':text='$HIJRI_FIXED':fontcolor=white:fontsize=24:x=1085+(185-tw)/2:y=h-54:enable='gte(mod(t\,20)\,10)'[v_base];
               ${EVENT_FILTER}
               [v_main]null[outv]
             " \
-            -map "[outv]" -map 0:a \
+            -map "[outv]" $AUDIO_MAP \
             -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
             -c:a aac -b:a 128k -ar 44100 \
             -f tee "[f=flv:onfail=ignore]$FB_URL|[f=flv:onfail=ignore]$YT_URL"
