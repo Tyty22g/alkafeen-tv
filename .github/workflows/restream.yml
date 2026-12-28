@@ -19,14 +19,14 @@ on:
         description: 'كلمة البث المباشر بالعربي (تتقلب مع LIVE)'
         required: true
         default: 'مباشر'
-      hijri_day:
-        description: 'رقم اليوم الهجري (مثال: 18)'
+      hijri_date:
+        description: 'التاريخ الهجري (مثال: الاثنين 18 رجب)'
         required: true
-        default: '18'
-      hijri_month:
-        description: 'اسم الشهر الهجري (مثال: رجــــب)'
+        default: 'الاثنين 18 رجب'
+      gregorian_date:
+        description: 'التاريخ الميلادي (مثال: 2026/12/28)'
         required: true
-        default: 'رجــــب'
+        default: '2026/12/28'
       location_text:
         description: 'عنوان/مكان الحدث (اختياري - اتركه فارغاً للإخفاء)'
         required: false
@@ -61,8 +61,8 @@ jobs:
           SOURCE_URL: ${{ github.event.inputs.source_url }}
           THEME: ${{ github.event.inputs.theme }}
           LIVE_WORD: ${{ github.event.inputs.live_word }}
-          HIJRI_DAY: ${{ github.event.inputs.hijri_day }}
-          HIJRI_MONTH: ${{ github.event.inputs.hijri_month }}
+          HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
+          GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
@@ -77,9 +77,11 @@ jobs:
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
+            echo "✅ تم تفعيل طابع الحزن"
             TICKER_BG="sad_ticker_bg.png"
             EVENT_BG="sad_event_bg.png"
           else
+            echo "✅ تم تفعيل الطابع العادي"
             TICKER_BG="ticker_bg.png"
             EVENT_BG="event_bg.png"
           fi
@@ -120,9 +122,8 @@ jobs:
               color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
               [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=26:x=mod(t*95\,1070+tw)-tw:y=h-58[txt_layer];
               [v3][txt_layer]overlay=0:0[v4];
-              [v4]drawtext=fontfile='$FONT_EN':text='$(date +%Y/%m/%d)':fontcolor=white:fontsize=24:x=1095:y=h-54:enable='lt(mod(t\,20)\,10)'[v5];
-              [v5]drawtext=fontfile='$FONT_EN':text='$HIJRI_DAY':fontcolor=white:fontsize=26:x=1095:y=h-54:enable='gte(mod(t\,20)\,10)'[v6];
-              [v6]drawtext=fontfile='$FONT':text='$HIJRI_MONTH':fontcolor=white:fontsize=25:x=1145:y=h-57:enable='gte(mod(t\,20)\,10)'[v_base];
+              [v4]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:enable='lt(mod(t\,20)\,10)'[v5];
+              [v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=22:x=1090:y=h-56:enable='gte(mod(t\,20)\,10)'[v_base];
               ${EVENT_FILTER}
               [v_main]null[outv]
             " \
