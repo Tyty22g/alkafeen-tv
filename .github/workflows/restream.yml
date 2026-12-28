@@ -15,10 +15,18 @@ on:
         options:
           - 'عادي'
           - 'حزن'
-      hijri_date:
-        description: 'التاريخ الهجري (مثال: 18 رجب)'
+      live_word:
+        description: 'كلمة البث المباشر بالعربي (تتقلب مع LIVE)'
         required: true
-        default: '18 رجب'
+        default: 'مباشر'
+      hijri_day:
+        description: 'رقم اليوم الهجري (مثال: 18)'
+        required: true
+        default: '18'
+      hijri_month:
+        description: 'اسم الشهر الهجري (مثال: رجــــب)'
+        required: true
+        default: 'رجــــب'
       location_text:
         description: 'عنوان/مكان الحدث (اختياري - اتركه فارغاً للإخفاء)'
         required: false
@@ -44,24 +52,30 @@ jobs:
       - name: تثبيت FFmpeg والخطوط
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-hosny-amiri fontconfig
+          sudo apt-get install -y -qq ffmpeg fontconfig wget
+          wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
       - name: بدء البث المباشر
         env:
           TZ: Asia/Baghdad
           SOURCE_URL: ${{ github.event.inputs.source_url }}
           THEME: ${{ github.event.inputs.theme }}
-          HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
+          LIVE_WORD: ${{ github.event.inputs.live_word }}
+          HIJRI_DAY: ${{ github.event.inputs.hijri_day }}
+          HIJRI_MONTH: ${{ github.event.inputs.hijri_month }}
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
           FB_URL: ${{ secrets.FB_RTMP }}
           YT_URL: ${{ secrets.YT_RTMP }}
         run: |
-          FONT=$(fc-match -f '%{file}' 'Amiri:bold')
+          if [ -s "Cairo-Bold.ttf" ]; then
+            FONT="$PWD/Cairo-Bold.ttf"
+          else
+            FONT=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
+          fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
-          # اختيار صور الطابع (عادي أو حزن)
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
             TICKER_BG="sad_ticker_bg.png"
             EVENT_BG="sad_event_bg.png"
@@ -70,15 +84,11 @@ jobs:
             EVENT_BG="event_bg.png"
           fi
 
-          # عكس ترتيب التاريخ الهجري ليظهر الرقم ثم الشهر بشكل صحيح
-          HIJRI_FIXED=$(echo "$HIJRI_DATE" | awk '{if (NF==2) print $2, $1; else print $0}')
           printf "%s" "$TICKER_TEXT" > ticker.txt
 
-          # تجهيز القائمة الصوتية إذا تم اختيارها
           AUDIO_INPUT=""
           AUDIO_MAP="-map 0:a"
           if [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
-            echo "⏳ جاري تجهيز القائمة الصوتية: $AUDIO_PLAYLIST"
             > list.txt
             ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 2 -q:a 9 -acodec libmp3lame silence.mp3 -y -loglevel error
             for f in "audio/$AUDIO_PLAYLIST"/*.mp3; do
@@ -90,7 +100,6 @@ jobs:
             fi
           fi
 
-          # تجهيز خلفية الحدث الاختيارية
           EVENT_INPUT=""
           EVENT_FILTER="[v_base]null[v_main];"
           IDX_EV=2
@@ -98,7 +107,7 @@ jobs:
 
           if [ -n "$LOCATION_TEXT" ] && [ -f "$EVENT_BG" ]; then
             EVENT_INPUT="-i $EVENT_BG"
-            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=22:x=1050-tw:y=h-124[v_main];"
+            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=24:x=1050-tw:y=h-126[v_main];"
           fi
 
           ffmpeg -re -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
@@ -106,15 +115,16 @@ jobs:
               [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
               [1:v]scale=1280:720[tbg];
               [bg][tbg]overlay=0:0[v1];
-              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=27:x=92-tw/2:y=147:enable='lt(mod(t\,10)\,5)'[v2];
-              [v2]drawtext=fontfile='$FONT':text='مباشر':fontcolor=white:fontsize=28:x=92-tw/2:y=144:enable='gte(mod(t\,10)\,5)'[v3];
+              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:enable='lt(mod(t\,10)\,5)'[v2];
+              [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=32:x=92-tw/2:y=138:enable='gte(mod(t\,10)\,5)'[v3];
               color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
-              [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=24:x=mod(t*95\,1070+tw)-tw:y=h-56[txt_layer];
+              [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=26:x=mod(t*95\,1070+tw)-tw:y=h-58[txt_layer];
               [v3][txt_layer]overlay=0:0[v4];
               [v4]drawbox=x=1085:y=ih-68:w=185:h=52:color=0x0B5345@0.95:t=fill[v5];
               [v5]drawbox=x=1085:y=ih-68:w=185:h=52:color=white:t=2[v6];
-              [v6]drawtext=fontfile='$FONT_EN':text='%{localtime\:%H\:%M}':fontcolor=white:fontsize=26:x=1085+(185-tw)/2:y=h-54:enable='lt(mod(t\,20)\,10)'[v7];
-              [v7]drawtext=fontfile='$FONT':text='$HIJRI_FIXED':fontcolor=white:fontsize=24:x=1085+(185-tw)/2:y=h-54:enable='gte(mod(t\,20)\,10)'[v_base];
+              [v6]drawtext=fontfile='$FONT_EN':text='$(date +%Y/%m/%d)':fontcolor=white:fontsize=24:x=1085+(185-tw)/2:y=h-54:enable='lt(mod(t\,20)\,10)'[v7];
+              [v7]drawtext=fontfile='$FONT_EN':text='$HIJRI_DAY':fontcolor=white:fontsize=28:x=1105:y=h-55:enable='gte(mod(t\,20)\,10)'[v8];
+              [v8]drawtext=fontfile='$FONT':text='$HIJRI_MONTH':fontcolor=white:fontsize=26:x=1150:y=h-58:enable='gte(mod(t\,20)\,10)'[v_base];
               ${EVENT_FILTER}
               [v_main]null[outv]
             " \
