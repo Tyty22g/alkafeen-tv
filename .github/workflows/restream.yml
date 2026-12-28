@@ -38,7 +38,7 @@ on:
       ticker_text:
         description: 'نص الشريط الإخباري (الأدعية)'
         required: true
-        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين. || اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً.'
+        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين  •  اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً'
 
 jobs:
   restream:
@@ -120,11 +120,9 @@ jobs:
               color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
               [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=26:x=mod(t*95\,1070+tw)-tw:y=h-58[txt_layer];
               [v3][txt_layer]overlay=0:0[v4];
-              [v4]drawbox=x=1085:y=ih-68:w=185:h=52:color=0x0B5345@0.95:t=fill[v5];
-              [v5]drawbox=x=1085:y=ih-68:w=185:h=52:color=white:t=2[v6];
-              [v6]drawtext=fontfile='$FONT_EN':text='$(date +%Y/%m/%d)':fontcolor=white:fontsize=24:x=1085+(185-tw)/2:y=h-54:enable='lt(mod(t\,20)\,10)'[v7];
-              [v7]drawtext=fontfile='$FONT_EN':text='$HIJRI_DAY':fontcolor=white:fontsize=28:x=1105:y=h-55:enable='gte(mod(t\,20)\,10)'[v8];
-              [v8]drawtext=fontfile='$FONT':text='$HIJRI_MONTH':fontcolor=white:fontsize=26:x=1150:y=h-58:enable='gte(mod(t\,20)\,10)'[v_base];
+              [v4]drawtext=fontfile='$FONT_EN':text='$(date +%Y/%m/%d)':fontcolor=white:fontsize=24:x=1095:y=h-54:enable='lt(mod(t\,20)\,10)'[v5];
+              [v5]drawtext=fontfile='$FONT_EN':text='$HIJRI_DAY':fontcolor=white:fontsize=26:x=1095:y=h-54:enable='gte(mod(t\,20)\,10)'[v6];
+              [v6]drawtext=fontfile='$FONT':text='$HIJRI_MONTH':fontcolor=white:fontsize=25:x=1145:y=h-57:enable='gte(mod(t\,20)\,10)'[v_base];
               ${EVENT_FILTER}
               [v_main]null[outv]
             " \
