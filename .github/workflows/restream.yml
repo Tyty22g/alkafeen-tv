@@ -4,57 +4,57 @@ on:
   workflow_dispatch:
     inputs:
       source_url:
-        description: 'رابط استلام البث'
+        description: 'رابط استلام البث (RTMP أو M3U8)'
         required: true
         default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
       theme:
         description: 'طابع البث'
+        type: choice
         required: true
         default: 'عادي'
+        options:
+          - 'عادي'
+          - 'حزن'
       live_word:
-        description: 'كلمة البث'
+        description: 'كلمة البث المباشر بالعربي (تتقلب مع LIVE)'
         required: true
         default: 'مباشر'
       hijri_date:
-        description: 'التاريخ الهجري'
+        description: 'التاريخ الهجري (مثال: الاثنين 18 رجب)'
         required: true
         default: 'الاثنين 18 رجب'
       gregorian_date:
-        description: 'التاريخ الميلادي'
+        description: 'التاريخ الميلادي (مثال: 2026/12/28)'
         required: true
         default: '2026/12/28'
       location_text:
-        description: 'عنوان الحدث'
+        description: 'عنوان/مكان الحدث (اختياري - اتركه فارغاً للإخفاء)'
         required: false
         default: ''
-      audio_mode:
-        description: 'وضع الصوت (original/playlist/mute)'
-        required: false
-        default: 'original'
       audio_playlist:
-        description: 'مجلد الصوتيات'
+        description: 'اسم مجلد الصوتيات داخل audio (اختياري - اتركه فارغاً لصوت البث الأصلي)'
         required: false
         default: ''
-      selected_targets:
-        description: 'القنوات المختارة'
-        required: false
-        default: 'FB_RTMP,YT_RTMP'
       ticker_text:
-        description: 'نص الشريط'
+        description: 'نص الشريط الإخباري (الأدعية)'
         required: true
-        default: 'اللهم صل على محمد وآل محمد'
+        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين  •  اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً'
 
 jobs:
   restream:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+
     steps:
-      - uses: actions/checkout@v4
-      - name: تثبيت FFmpeg
+      - name: سحب ملفات المستودع
+        uses: actions/checkout@v4
+
+      - name: تثبيت FFmpeg والخطوط
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fontconfig wget fonts-noto-core
           wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
+
       - name: بدء البث المباشر
         env:
           TZ: Asia/Baghdad
@@ -64,45 +64,46 @@ jobs:
           HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
           GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
-          AUDIO_MODE: ${{ github.event.inputs.audio_mode }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
-          SELECTED_TARGETS: ${{ github.event.inputs.selected_targets }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
-          FB_RTMP: ${{ secrets.FB_RTMP }}
-          FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
-          YT_RTMP: ${{ secrets.YT_RTMP }}
-          YT_RTMP_2: ${{ secrets.YT_RTMP_2 }}
-          YT_RTMP_3: ${{ secrets.YT_RTMP_3 }}
-          YT_RTMP_4: ${{ secrets.YT_RTMP_4 }}
-          YT_RTMP_5: ${{ secrets.YT_RTMP_5 }}
+          FB_URL: ${{ secrets.FB_RTMP }}
+          FB_URL_2: ${{ secrets.FB_RTMP_2 }}
+          YT_URL: ${{ secrets.YT_RTMP }}
+          YT_URL_2: ${{ secrets.YT_RTMP_2 }}
+          YT_URL_3: ${{ secrets.YT_RTMP_3 }}
+          YT_URL_4: ${{ secrets.YT_RTMP_4 }}
+          YT_URL_5: ${{ secrets.YT_RTMP_5 }}
         run: |
-          if [ -s "Cairo-Bold.ttf" ]; then FONT="$PWD/Cairo-Bold.ttf"; else FONT=$(fc-match -f '%{file}' 'DejaVu Sans:bold'); fi
+          if [ -s "Cairo-Bold.ttf" ]; then
+            FONT="$PWD/Cairo-Bold.ttf"
+          else
+            FONT=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
+          fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
-            TICKER_BG="sad_ticker_bg.png"; EVENT_BG="sad_event_bg.png"
+            echo "✅ تم تفعيل طابع الحزن"
+            TICKER_BG="sad_ticker_bg.png"
+            EVENT_BG="sad_event_bg.png"
           else
-            TICKER_BG="ticker_bg.png"; EVENT_BG="event_bg.png"
+            echo "✅ تم تفعيل الطابع العادي"
+            TICKER_BG="ticker_bg.png"
+            EVENT_BG="event_bg.png"
           fi
 
           TARGETS=""
-          IFS=',' read -ra KEYS <<< "$SELECTED_TARGETS"
-          for k in "${KEYS[@]}"; do
-            url="${!k}"
+          for url in "$FB_URL" "$FB_URL_2" "$YT_URL" "$YT_URL_2" "$YT_URL_3" "$YT_URL_4" "$YT_URL_5"; do
             if [ -n "$url" ]; then
               [ -n "$TARGETS" ] && TARGETS="$TARGETS|"
               TARGETS="${TARGETS}[f=flv:onfail=ignore]$url"
             fi
           done
-          [ -z "$TARGETS" ] && echo "لا توجد قنوات مضافة" && exit 1
 
           printf "%s" "$TICKER_TEXT" > ticker.txt
 
-          AUDIO_INPUT=""; AUDIO_MAP="-map 0:a"
-          if [ "$AUDIO_MODE" = "mute" ]; then
-            AUDIO_INPUT="-f lavfi -i anullsrc=r=44100:cl=stereo"
-            AUDIO_MAP="-map 2:a"
-          elif [ "$AUDIO_MODE" = "playlist" ] && [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
+          AUDIO_INPUT=""
+          AUDIO_MAP="-map 0:a"
+          if [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
             > list.txt
             ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 2 -q:a 9 -acodec libmp3lame silence.mp3 -y -loglevel error
             for f in "audio/$AUDIO_PLAYLIST"/*.mp3; do
@@ -114,8 +115,11 @@ jobs:
             fi
           fi
 
-          EVENT_INPUT=""; EVENT_FILTER="[v_base]null[v_main];"
-          IDX_EV=2; [ -n "$AUDIO_INPUT" ] && IDX_EV=3
+          EVENT_INPUT=""
+          EVENT_FILTER="[v_base]null[v_main];"
+          IDX_EV=2
+          if [ -n "$AUDIO_INPUT" ]; then IDX_EV=3; fi
+
           if [ -n "$LOCATION_TEXT" ] && [ -f "$EVENT_BG" ]; then
             EVENT_INPUT="-i $EVENT_BG"
             EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=26:x=1050-tw:y=h-128[v_main];"
