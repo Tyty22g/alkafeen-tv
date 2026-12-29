@@ -133,7 +133,7 @@ jobs:
           CROP_FILTER=""
           if [ "$CROP_LOGOS" = "true" ] || [[ "$SOURCE_URL" == *"imamhossaintv.com"* ]]; then
             echo "✅ تم تفعيل إخفاء شعارات المصدر"
-            CROP_FILTER="crop=iw*0.88:ih*0.86:0:ih*0.12,"
+            CROP_FILTER="crop=iw*0.85:ih*0.83:0:ih*0.15,"
           fi
 
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
@@ -204,6 +204,6 @@ jobs:
               [v_main]null[outv]
             " \
             -map "[outv]" $AUDIO_MAP \
-            -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
+            -c:v libx264 -preset ultrafast -r 30 -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
             -c:a aac -b:a 128k -ar 44100 \
             -f tee "$TARGETS"
