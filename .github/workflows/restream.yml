@@ -3,10 +3,18 @@ name: Alkafeen TV Channel (720p Multi-Stream)
 on:
   workflow_dispatch:
     inputs:
-      source_url:
-        description: 'رابط استلام البث (RTMP أو M3U8)'
+      source_preset:
+        description: 'اختر سيرفر البث المحفوظ'
+        type: choice
         required: true
         default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
+        options:
+          - 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
+          - 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
+      custom_source_url:
+        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 / يوتيوب - اختياري)'
+        required: false
+        default: ''
       theme:
         description: 'طابع البث'
         type: choice
@@ -15,8 +23,12 @@ on:
         options:
           - 'عادي'
           - 'حزن'
+      selected_targets:
+        description: 'القنوات المطلوب البث إليها (افصل بينها بفاصلة)'
+        required: true
+        default: 'FB_RTMP,YT_RTMP'
       live_word:
-        description: 'كلمة البث المباشر بالعربي (تتقلب مع LIVE)'
+        description: 'كلمة البث المباشر بالعربي (تتلاشى مع LIVE)'
         required: true
         default: 'مباشر'
       hijri_date:
@@ -38,7 +50,7 @@ on:
       ticker_text:
         description: 'نص الشريط الإخباري (الأدعية)'
         required: true
-        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين  •  اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً'
+        default: 'اللهم صل على محمد وآل محمد  •  اللهم عجل لوليك الفرج  •  نسألكم الدعاء'
 
 jobs:
   restream:
@@ -49,30 +61,33 @@ jobs:
       - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: تثبيت FFmpeg والخطوط
+      - name: تثبيت FFmpeg و yt-dlp والخطوط
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fontconfig wget fonts-noto-core
           wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
+          sudo wget -q https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -O /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
 
       - name: بدء البث المباشر
         env:
           TZ: Asia/Baghdad
-          SOURCE_URL: ${{ github.event.inputs.source_url }}
+          SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
           THEME: ${{ github.event.inputs.theme }}
+          SELECTED_TARGETS: ${{ github.event.inputs.selected_targets }}
           LIVE_WORD: ${{ github.event.inputs.live_word }}
           HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
           GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
-          FB_URL: ${{ secrets.FB_RTMP }}
-          FB_URL_2: ${{ secrets.FB_RTMP_2 }}
-          YT_URL: ${{ secrets.YT_RTMP }}
-          YT_URL_2: ${{ secrets.YT_RTMP_2 }}
-          YT_URL_3: ${{ secrets.YT_RTMP_3 }}
-          YT_URL_4: ${{ secrets.YT_RTMP_4 }}
-          YT_URL_5: ${{ secrets.YT_RTMP_5 }}
+          FB_RTMP: ${{ secrets.FB_RTMP }}
+          FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
+          YT_RTMP: ${{ secrets.YT_RTMP }}
+          YT_RTMP_2: ${{ secrets.YT_RTMP_2 }}
+          YT_RTMP_3: ${{ secrets.YT_RTMP_3 }}
+          YT_RTMP_4: ${{ secrets.YT_RTMP_4 }}
+          YT_RTMP_5: ${{ secrets.YT_RTMP_5 }}
         run: |
           if [ -s "Cairo-Bold.ttf" ]; then
             FONT="$PWD/Cairo-Bold.ttf"
@@ -80,6 +95,12 @@ jobs:
             FONT=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
           fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
+
+          STREAM_SRC="$SOURCE_URL"
+          if [[ "$SOURCE_URL" == *"youtube.com"* ]] || [[ "$SOURCE_URL" == *"youtu.be"* ]]; then
+            echo "⏳ جاري سحب رابط البث المباشر من يوتيوب..."
+            STREAM_SRC=$(yt-dlp -g -f best "$SOURCE_URL" | head -n 1)
+          fi
 
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
             echo "✅ تم تفعيل طابع الحزن"
@@ -92,12 +113,16 @@ jobs:
           fi
 
           TARGETS=""
-          for url in "$FB_URL" "$FB_URL_2" "$YT_URL" "$YT_URL_2" "$YT_URL_3" "$YT_URL_4" "$YT_URL_5"; do
+          IFS=',' read -ra KEYS <<< "$SELECTED_TARGETS"
+          for k in "${KEYS[@]}"; do
+            k=$(echo "$k" | xargs)
+            url="${!k}"
             if [ -n "$url" ]; then
               [ -n "$TARGETS" ] && TARGETS="$TARGETS|"
               TARGETS="${TARGETS}[f=flv:onfail=ignore]$url"
             fi
           done
+          [ -z "$TARGETS" ] && echo "❌ لم يتم العثور على مفاتيح للقنوات المختارة!" && exit 1
 
           printf "%s" "$TICKER_TEXT" > ticker.txt
 
@@ -125,18 +150,23 @@ jobs:
             EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=26:x=1050-tw:y=h-128[v_main];"
           fi
 
-          ffmpeg -re -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
+          FADE_A="if(lt(mod(t\,10)\,0.5)\,mod(t\,10)/0.5\,if(lt(mod(t\,10)\,4.5)\,1\,if(lt(mod(t\,10)\,5)\,(5-mod(t\,10))/0.5\,0)))"
+          FADE_B="if(lt(mod(t\,10)\,5)\,0\,if(lt(mod(t\,10)\,5.5)\,(mod(t\,10)-5)/0.5\,if(lt(mod(t\,10)\,9.5)\,1\,(10-mod(t\,10))/0.5)))"
+          FADE_D1="if(lt(mod(t\,20)\,0.5)\,mod(t\,20)/0.5\,if(lt(mod(t\,20)\,9.5)\,1\,if(lt(mod(t\,20)\,10)\,(10-mod(t\,20))/0.5\,0)))"
+          FADE_D2="if(lt(mod(t\,20)\,10)\,0\,if(lt(mod(t\,20)\,10.5)\,(mod(t\,20)-10)/0.5\,if(lt(mod(t\,20)\,19.5)\,1\,(20-mod(t\,20))/0.5)))"
+
+          ffmpeg -re -i "$STREAM_SRC" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
             -filter_complex "
               [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
               [1:v]scale=1280:720[tbg];
               [bg][tbg]overlay=0:0[v1];
-              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:enable='lt(mod(t\,10)\,5)'[v2];
-              [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:enable='gte(mod(t\,10)\,5)'[v3];
+              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:alpha='$FADE_A'[v2];
+              [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:alpha='$FADE_B'[v3];
               color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
               [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=h-60[txt_layer];
               [v3][txt_layer]overlay=0:0[v4];
-              [v4]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:enable='lt(mod(t\,20)\,10)'[v5];
-              [v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=25:x=1088:y=h-58:enable='gte(mod(t\,20)\,10)'[v_base];
+              [v4]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:alpha='$FADE_D1'[v5];
+              [v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=25:x=1088:y=h-58:alpha='$FADE_D2'[v_base];
               ${EVENT_FILTER}
               [v_main]null[outv]
             " \
