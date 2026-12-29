@@ -24,9 +24,16 @@ on:
           - 'عادي'
           - 'حزن'
       selected_targets:
-        description: 'القنوات المطلوب البث إليها (افصل بينها بفاصلة)'
+        description: 'اختر القنوات المطلوب البث إليها'
+        type: choice
         required: true
         default: 'FB_RTMP,YT_RTMP'
+        options:
+          - 'FB_RTMP,YT_RTMP'
+          - 'FB_RTMP'
+          - 'YT_RTMP'
+          - 'FB_RTMP,FB_RTMP_2,YT_RTMP,YT_RTMP_2'
+          - 'FB_RTMP,FB_RTMP_2,YT_RTMP,YT_RTMP_2,YT_RTMP_3,YT_RTMP_4,YT_RTMP_5'
       live_word:
         description: 'كلمة البث المباشر بالعربي (تتلاشى مع LIVE)'
         required: true
@@ -81,6 +88,7 @@ jobs:
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
           FB_RTMP: ${{ secrets.FB_RTMP }}
           FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
           YT_RTMP: ${{ secrets.YT_RTMP }}
@@ -99,9 +107,14 @@ jobs:
           STREAM_SRC="$SOURCE_URL"
           if [[ "$SOURCE_URL" == *"youtube.com"* ]] || [[ "$SOURCE_URL" == *"youtu.be"* ]]; then
             echo "⏳ جاري سحب رابط البث المباشر من يوتيوب..."
-            STREAM_SRC=$(yt-dlp --no-warnings --extractor-args "youtube:player_client=android,ios" -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
+            if [ -n "$YT_COOKIES" ]; then
+              printf "%s" "$YT_COOKIES" > cookies.txt
+              STREAM_SRC=$(yt-dlp --cookies cookies.txt --no-warnings -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
+            else
+              STREAM_SRC=$(yt-dlp --no-warnings --extractor-args "youtube:player_client=android,ios" -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
+            fi
             if [ -z "$STREAM_SRC" ]; then
-              echo "❌ فشل سحب البث من يوتيوب! (قد يكون البث محمياً أو منتهياً أو محجوباً عن السيرفر)"
+              echo "❌ فشل سحب البث من يوتيوب!"
               exit 1
             fi
             echo "✅ تم سحب رابط يوتيوب بنجاح!"
