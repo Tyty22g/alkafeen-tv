@@ -74,7 +74,7 @@ on:
       ticker_text:
         description: 'نص الشريط الإخباري (الأدعية)'
         required: true
-        default: 'اللهم صل على محمد وآل محمد  •  اللهم عجل لوليك الفرج  •  نسألكم الدعاء'
+        default: 'شبكة الكفين الحسينية ترحب بكم في البث المباشر  •  اللهم صل على محمد وآل محمد وعجل فرجهم  •  السلام على الحسين وعلى علي بن الحسين وعلى أولاد الحسين وعلى أصحاب الحسين  •  اللهم كن لوليك الحجة بن الحسن صلواتك عليه وعلى آبائه في هذه الساعة وفي كل ساعة ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً حتى تسكنه أرضك طوعاً وتمتعه فيها طويلاً  •  نسألكم الدعاء  •  شبكة الكفين الحسينية'
 
 jobs:
   restream:
@@ -132,7 +132,7 @@ jobs:
             echo "⏳ جاري سحب رابط البث المباشر من يوتيوب..."
             if [ -n "$YT_COOKIES" ]; then
               printf "%s" "$YT_COOKIES" > cookies.txt
-              STREAM_SRC=$(yt-dlp --cookies cookies.txt --no-warnings -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
+              STREAM_SRC=$(yt-dlp --cookies cookies.txt --extractor-args "youtube:player_client=mweb,tv" --no-warnings -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
             else
               STREAM_SRC=$(yt-dlp --no-warnings --extractor-args "youtube:player_client=android,ios" -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
             fi
