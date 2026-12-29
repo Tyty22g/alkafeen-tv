@@ -23,17 +23,34 @@ on:
         options:
           - 'عادي'
           - 'حزن'
-      selected_targets:
-        description: 'اختر القنوات المطلوب البث إليها'
-        type: choice
-        required: true
-        default: 'FB_RTMP,YT_RTMP'
-        options:
-          - 'FB_RTMP,YT_RTMP'
-          - 'FB_RTMP'
-          - 'YT_RTMP'
-          - 'FB_RTMP,FB_RTMP_2,YT_RTMP,YT_RTMP_2'
-          - 'FB_RTMP,FB_RTMP_2,YT_RTMP,YT_RTMP_2,YT_RTMP_3,YT_RTMP_4,YT_RTMP_5'
+      stream_fb1:
+        description: 'فيسبوك 1 (FB_RTMP)'
+        type: boolean
+        default: true
+      stream_fb2:
+        description: 'فيسبوك 2 (FB_RTMP_2)'
+        type: boolean
+        default: false
+      stream_yt1:
+        description: 'يوتيوب 1 (YT_RTMP)'
+        type: boolean
+        default: true
+      stream_yt2:
+        description: 'يوتيوب 2 (YT_RTMP_2)'
+        type: boolean
+        default: false
+      stream_yt3:
+        description: 'يوتيوب 3 (YT_RTMP_3)'
+        type: boolean
+        default: false
+      stream_yt4:
+        description: 'يوتيوب 4 (YT_RTMP_4)'
+        type: boolean
+        default: false
+      stream_yt5:
+        description: 'يوتيوب 5 (YT_RTMP_5)'
+        type: boolean
+        default: false
       live_word:
         description: 'كلمة البث المباشر بالعربي (تتلاشى مع LIVE)'
         required: true
@@ -81,7 +98,13 @@ jobs:
           TZ: Asia/Baghdad
           SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
           THEME: ${{ github.event.inputs.theme }}
-          SELECTED_TARGETS: ${{ github.event.inputs.selected_targets }}
+          S_FB1: ${{ github.event.inputs.stream_fb1 }}
+          S_FB2: ${{ github.event.inputs.stream_fb2 }}
+          S_YT1: ${{ github.event.inputs.stream_yt1 }}
+          S_YT2: ${{ github.event.inputs.stream_yt2 }}
+          S_YT3: ${{ github.event.inputs.stream_yt3 }}
+          S_YT4: ${{ github.event.inputs.stream_yt4 }}
+          S_YT5: ${{ github.event.inputs.stream_yt5 }}
           LIVE_WORD: ${{ github.event.inputs.live_word }}
           HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
           GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
@@ -131,16 +154,15 @@ jobs:
           fi
 
           TARGETS=""
-          IFS=',' read -ra KEYS <<< "$SELECTED_TARGETS"
-          for k in "${KEYS[@]}"; do
-            k=$(echo "$k" | xargs)
-            url="${!k}"
-            if [ -n "$url" ]; then
-              [ -n "$TARGETS" ] && TARGETS="$TARGETS|"
-              TARGETS="${TARGETS}[f=flv:onfail=ignore]$url"
-            fi
-          done
-          [ -z "$TARGETS" ] && echo "❌ لم يتم العثور على مفاتيح للقنوات المختارة!" && exit 1
+          [ "$S_FB1" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$FB_RTMP|"
+          [ "$S_FB2" = "true" ] && [ -n "$FB_RTMP_2" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$FB_RTMP_2|"
+          [ "$S_YT1" = "true" ] && [ -n "$YT_RTMP" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP|"
+          [ "$S_YT2" = "true" ] && [ -n "$YT_RTMP_2" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_2|"
+          [ "$S_YT3" = "true" ] && [ -n "$YT_RTMP_3" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_3|"
+          [ "$S_YT4" = "true" ] && [ -n "$YT_RTMP_4" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_4|"
+          [ "$S_YT5" = "true" ] && [ -n "$YT_RTMP_5" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_5|"
+          TARGETS="${TARGETS%|}"
+          [ -z "$TARGETS" ] && echo "❌ لم تختر أي قناة أو لم تضف مفاتيحها في Secrets!" && exit 1
 
           printf "%s" "$TICKER_TEXT" > ticker.txt
 
