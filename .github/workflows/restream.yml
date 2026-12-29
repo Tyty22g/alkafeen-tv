@@ -10,11 +10,16 @@ on:
         default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
         options:
           - 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
+          - 'http://live.imamhossaintv.com/live/ih6.m3u8'
           - 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
       custom_source_url:
-        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 / يوتيوب - اختياري)'
+        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 - اختياري)'
         required: false
         default: ''
+      crop_logos:
+        description: 'إخفاء شعارات المصدر (قص خفيف للشاشة)'
+        type: boolean
+        default: false
       theme:
         description: 'طابع البث'
         type: choice
@@ -85,18 +90,17 @@ jobs:
       - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: تثبيت FFmpeg و yt-dlp والخطوط
+      - name: تثبيت FFmpeg والخطوط
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fontconfig wget fonts-noto-core
           wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
-          sudo wget -q https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -O /usr/local/bin/yt-dlp
-          sudo chmod a+rx /usr/local/bin/yt-dlp
 
       - name: بدء البث المباشر
         env:
           TZ: Asia/Baghdad
           SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
+          CROP_LOGOS: ${{ github.event.inputs.crop_logos }}
           THEME: ${{ github.event.inputs.theme }}
           S_FB1: ${{ github.event.inputs.stream_fb1 }}
           S_FB2: ${{ github.event.inputs.stream_fb2 }}
@@ -111,7 +115,6 @@ jobs:
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
           FB_RTMP: ${{ secrets.FB_RTMP }}
           FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
           YT_RTMP: ${{ secrets.YT_RTMP }}
@@ -127,20 +130,10 @@ jobs:
           fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
-          STREAM_SRC="$SOURCE_URL"
-          if [[ "$SOURCE_URL" == *"youtube.com"* ]] || [[ "$SOURCE_URL" == *"youtu.be"* ]]; then
-            echo "⏳ جاري سحب رابط البث المباشر من يوتيوب..."
-            if [ -n "$YT_COOKIES" ]; then
-              printf "%s" "$YT_COOKIES" > cookies.txt
-              STREAM_SRC=$(yt-dlp --cookies cookies.txt --extractor-args "youtube:player_client=mweb,tv" --no-warnings -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
-            else
-              STREAM_SRC=$(yt-dlp --no-warnings --extractor-args "youtube:player_client=android,ios" -g -f "best[protocol^=m3u8]/best" "$SOURCE_URL" | head -n 1)
-            fi
-            if [ -z "$STREAM_SRC" ]; then
-              echo "❌ فشل سحب البث من يوتيوب!"
-              exit 1
-            fi
-            echo "✅ تم سحب رابط يوتيوب بنجاح!"
+          CROP_FILTER=""
+          if [ "$CROP_LOGOS" = "true" ] || [[ "$SOURCE_URL" == *"imamhossaintv.com"* ]]; then
+            echo "✅ تم تفعيل إخفاء شعارات المصدر"
+            CROP_FILTER="crop=iw*0.88:ih*0.86:0:ih*0.12,"
           fi
 
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
@@ -195,9 +188,9 @@ jobs:
           FADE_D1="if(lt(mod(t\,20)\,0.5)\,mod(t\,20)/0.5\,if(lt(mod(t\,20)\,9.5)\,1\,if(lt(mod(t\,20)\,10)\,(10-mod(t\,20))/0.5\,0)))"
           FADE_D2="if(lt(mod(t\,20)\,10)\,0\,if(lt(mod(t\,20)\,10.5)\,(mod(t\,20)-10)/0.5\,if(lt(mod(t\,20)\,19.5)\,1\,(20-mod(t\,20))/0.5)))"
 
-          ffmpeg -re -i "$STREAM_SRC" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
+          ffmpeg -re -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
             -filter_complex "
-              [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
+              [0:v]${CROP_FILTER}scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
               [1:v]scale=1280:720[tbg];
               [bg][tbg]overlay=0:0[v1];
               [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:alpha='$FADE_A'[v2];
