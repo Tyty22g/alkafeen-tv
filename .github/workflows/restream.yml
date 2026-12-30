@@ -216,9 +216,9 @@ jobs:
                 [bg][tbg]overlay=0:0[v1];
                 [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:alpha='$FADE_A'[v2];
                 [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:alpha='$FADE_B'[v3];
-                color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
-                [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=h-60[txt_layer];
-                [v3][txt_layer]overlay=0:0[v4];
+                color=c=black@0.0:s=1070x65,format=rgba[txt_bg];
+                [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=12,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lt(X\,50)\,alpha(X\,Y)*X/50\,if(gt(X\,W-50)\,alpha(X\,Y)*(W-X)/50\,alpha(X\,Y)))'[txt_layer];
+                [v3][txt_layer]overlay=0:H-72[v4];
                 ${DATE_FILTER}
                 ${EVENT_FILTER}
                 [v_main]null[outv]
