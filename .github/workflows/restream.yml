@@ -1,25 +1,12 @@
-name: Alkafeen TV Channel (720p Multi-Stream)
+name: Alkafeen TV Channel (720p FB + YT)
 
 on:
   workflow_dispatch:
     inputs:
-      source_preset:
-        description: 'اختر سيرفر البث المحفوظ'
-        type: choice
+      source_url:
+        description: 'رابط استلام البث (RTMP أو M3U8)'
         required: true
         default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
-        options:
-          - 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
-          - 'http://live.imamhossaintv.com/live/ih6.m3u8'
-          - 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
-      custom_source_url:
-        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 - اختياري)'
-        required: false
-        default: ''
-      crop_logos:
-        description: 'إخفاء شعارات المصدر (قص خفيف للشاشة)'
-        type: boolean
-        default: false
       theme:
         description: 'طابع البث'
         type: choice
@@ -28,45 +15,17 @@ on:
         options:
           - 'عادي'
           - 'حزن'
-      stream_fb1:
-        description: 'فيسبوك 1 (FB_RTMP)'
-        type: boolean
-        default: true
-      stream_fb2:
-        description: 'فيسبوك 2 (FB_RTMP_2)'
-        type: boolean
-        default: false
-      stream_yt1:
-        description: 'يوتيوب 1 (YT_RTMP)'
-        type: boolean
-        default: true
-      stream_yt2:
-        description: 'يوتيوب 2 (YT_RTMP_2)'
-        type: boolean
-        default: false
-      stream_yt3:
-        description: 'يوتيوب 3 (YT_RTMP_3)'
-        type: boolean
-        default: false
-      stream_yt4:
-        description: 'يوتيوب 4 (YT_RTMP_4)'
-        type: boolean
-        default: false
-      stream_yt5:
-        description: 'يوتيوب 5 (YT_RTMP_5)'
-        type: boolean
-        default: false
       live_word:
-        description: 'كلمة البث المباشر بالعربي (تتلاشى مع LIVE)'
+        description: 'كلمة البث المباشر بالعربي (تتقلب مع LIVE)'
         required: true
         default: 'مباشر'
       hijri_date:
-        description: 'التاريخ الهجري (اختياري - اتركه فارغاً للإخفاء)'
-        required: false
+        description: 'التاريخ الهجري (مثال: الاثنين 18 رجب)'
+        required: true
         default: 'الاثنين 18 رجب'
       gregorian_date:
-        description: 'التاريخ الميلادي (اختياري - اتركه فارغاً للإخفاء)'
-        required: false
+        description: 'التاريخ الميلادي (مثال: 2026/12/28)'
+        required: true
         default: '2026/12/28'
       location_text:
         description: 'عنوان/مكان الحدث (اختياري - اتركه فارغاً للإخفاء)'
@@ -79,7 +38,7 @@ on:
       ticker_text:
         description: 'نص الشريط الإخباري (الأدعية)'
         required: true
-        default: 'شبكة الكفين الحسينية ترحب بكم في البث المباشر  •  اللهم صل على محمد وآل محمد وعجل فرجهم  •  السلام على الحسين وعلى علي بن الحسين وعلى أولاد الحسين وعلى أصحاب الحسين  •  اللهم كن لوليك الحجة بن الحسن صلواتك عليه وعلى آبائه في هذه الساعة وفي كل ساعة ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً حتى تسكنه أرضك طوعاً وتمتعه فيها طويلاً  •  نسألكم الدعاء  •  شبكة الكفين الحسينية'
+        default: 'اللهم إني أسألك برحمتك التي وسعت كل شيء، وبقوتك التي قهرت بها كل شيء، وخضع لها كل شيء، وذل لها كل شيء، وبجبروتك الذي غلبت به كل شيء، وبعزتك التي لا يقوم لها شيء، أن تصلي على محمد وآل محمد، وأن تغفر لي ذنوبي، وتفرج همومي، وتقضي حوائجي، وترزقني من حيث أحتسب ومن حيث لا أحتسب، يا أرحم الراحمين  •  اللهم كن لوليك الحجة بن الحسن، صلواتك عليه وعلى آبائه، في هذه الساعة وفي كل ساعة، ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً، حتى تسكنه أرضك طوعاً، وتمتعه فيها طويلاً'
 
 jobs:
   restream:
@@ -93,35 +52,22 @@ jobs:
       - name: تثبيت FFmpeg والخطوط
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fontconfig wget fonts-noto-core
+          sudo apt-get install -y -qq ffmpeg fontconfig wget
           wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
       - name: بدء البث المباشر
         env:
           TZ: Asia/Baghdad
-          SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
-          CROP_LOGOS: ${{ github.event.inputs.crop_logos }}
+          SOURCE_URL: ${{ github.event.inputs.source_url }}
           THEME: ${{ github.event.inputs.theme }}
-          S_FB1: ${{ github.event.inputs.stream_fb1 }}
-          S_FB2: ${{ github.event.inputs.stream_fb2 }}
-          S_YT1: ${{ github.event.inputs.stream_yt1 }}
-          S_YT2: ${{ github.event.inputs.stream_yt2 }}
-          S_YT3: ${{ github.event.inputs.stream_yt3 }}
-          S_YT4: ${{ github.event.inputs.stream_yt4 }}
-          S_YT5: ${{ github.event.inputs.stream_yt5 }}
           LIVE_WORD: ${{ github.event.inputs.live_word }}
           HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
           GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
           LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
-          FB_RTMP: ${{ secrets.FB_RTMP }}
-          FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
-          YT_RTMP: ${{ secrets.YT_RTMP }}
-          YT_RTMP_2: ${{ secrets.YT_RTMP_2 }}
-          YT_RTMP_3: ${{ secrets.YT_RTMP_3 }}
-          YT_RTMP_4: ${{ secrets.YT_RTMP_4 }}
-          YT_RTMP_5: ${{ secrets.YT_RTMP_5 }}
+          FB_URL: ${{ secrets.FB_RTMP }}
+          YT_URL: ${{ secrets.YT_RTMP }}
         run: |
           if [ -s "Cairo-Bold.ttf" ]; then
             FONT="$PWD/Cairo-Bold.ttf"
@@ -129,12 +75,6 @@ jobs:
             FONT=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
           fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
-
-          CROP_FILTER=""
-          if [ "$CROP_LOGOS" = "true" ] || [[ "$SOURCE_URL" == *"imamhossaintv.com"* ]]; then
-            echo "✅ تم تفعيل إخفاء شعارات المصدر"
-            CROP_FILTER="crop=iw*0.85:ih*0.83:0:ih*0.15,"
-          fi
 
           if [ "$THEME" = "حزن" ] && [ -f "sad_ticker_bg.png" ]; then
             echo "✅ تم تفعيل طابع الحزن"
@@ -145,17 +85,6 @@ jobs:
             TICKER_BG="ticker_bg.png"
             EVENT_BG="event_bg.png"
           fi
-
-          TARGETS=""
-          [ "$S_FB1" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$FB_RTMP|"
-          [ "$S_FB2" = "true" ] && [ -n "$FB_RTMP_2" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$FB_RTMP_2|"
-          [ "$S_YT1" = "true" ] && [ -n "$YT_RTMP" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP|"
-          [ "$S_YT2" = "true" ] && [ -n "$YT_RTMP_2" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_2|"
-          [ "$S_YT3" = "true" ] && [ -n "$YT_RTMP_3" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_3|"
-          [ "$S_YT4" = "true" ] && [ -n "$YT_RTMP_4" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_4|"
-          [ "$S_YT5" = "true" ] && [ -n "$YT_RTMP_5" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_5|"
-          TARGETS="${TARGETS%|}"
-          [ -z "$TARGETS" ] && echo "❌ لم تختر أي قناة أو لم تضف مفاتيحها في Secrets!" && exit 1
 
           printf "%s" "$TICKER_TEXT" > ticker.txt
 
@@ -180,54 +109,25 @@ jobs:
 
           if [ -n "$LOCATION_TEXT" ] && [ -f "$EVENT_BG" ]; then
             EVENT_INPUT="-i $EVENT_BG"
-            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=26:x=1050-tw:y=h-128[v_main];"
+            EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=24:x=1050-tw:y=h-126[v_main];"
           fi
 
-          RECONNECT_OPTS=""
-          if [[ "$SOURCE_URL" == http* ]]; then
-            RECONNECT_OPTS="-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5"
-          fi
-
-          FADE_A="if(lt(mod(t\,10)\,0.5)\,mod(t\,10)/0.5\,if(lt(mod(t\,10)\,4.5)\,1\,if(lt(mod(t\,10)\,5)\,(5-mod(t\,10))/0.5\,0)))"
-          FADE_B="if(lt(mod(t\,10)\,5)\,0\,if(lt(mod(t\,10)\,5.5)\,(mod(t\,10)-5)/0.5\,if(lt(mod(t\,10)\,9.5)\,1\,(10-mod(t\,10))/0.5)))"
-
-          # منطق الساعة والتاريخ الذكي
-          if [ -n "$GREGORIAN_DATE" ] && [ -n "$HIJRI_DATE" ]; then
-            F1="if(lt(mod(t\,30)\,0.5)\,mod(t\,30)/0.5\,if(lt(mod(t\,30)\,9.5)\,1\,if(lt(mod(t\,30)\,10)\,(10-mod(t\,30))/0.5\,0)))"
-            F2="if(lt(mod(t\,30)\,10)\,0\,if(lt(mod(t\,30)\,10.5)\,(mod(t\,30)-10)/0.5\,if(lt(mod(t\,30)\,19.5)\,1\,if(lt(mod(t\,30)\,20)\,(20-mod(t\,30))/0.5\,0))))"
-            F3="if(lt(mod(t\,30)\,20)\,0\,if(lt(mod(t\,30)\,20.5)\,(mod(t\,30)-20)/0.5\,if(lt(mod(t\,30)\,29.5)\,1\,(30-mod(t\,30))/0.5)))"
-            DATE_FILTER="[v4]drawtext=fontfile='$FONT_EN':expansion=strftime:text='%I\:%M %p':fontcolor=black:fontsize=24:x=1095:y=h-54:alpha='$F1'[v4b];[v4b]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:alpha='$F2'[v5];[v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=25:x=1088:y=h-58:alpha='$F3'[v_base];"
-          elif [ -n "$GREGORIAN_DATE" ]; then
-            F1="if(lt(mod(t\,20)\,0.5)\,mod(t\,20)/0.5\,if(lt(mod(t\,20)\,9.5)\,1\,if(lt(mod(t\,20)\,10)\,(10-mod(t\,20))/0.5\,0)))"
-            F2="if(lt(mod(t\,20)\,10)\,0\,if(lt(mod(t\,20)\,10.5)\,(mod(t\,20)-10)/0.5\,if(lt(mod(t\,20)\,19.5)\,1\,(20-mod(t\,20))/0.5)))"
-            DATE_FILTER="[v4]drawtext=fontfile='$FONT_EN':expansion=strftime:text='%I\:%M %p':fontcolor=black:fontsize=24:x=1095:y=h-54:alpha='$F1'[v4b];[v4b]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:alpha='$F2'[v_base];"
-          elif [ -n "$HIJRI_DATE" ]; then
-            F1="if(lt(mod(t\,20)\,0.5)\,mod(t\,20)/0.5\,if(lt(mod(t\,20)\,9.5)\,1\,if(lt(mod(t\,20)\,10)\,(10-mod(t\,20))/0.5\,0)))"
-            F2="if(lt(mod(t\,20)\,10)\,0\,if(lt(mod(t\,20)\,10.5)\,(mod(t\,20)-10)/0.5\,if(lt(mod(t\,20)\,19.5)\,1\,(20-mod(t\,20))/0.5)))"
-            DATE_FILTER="[v4]drawtext=fontfile='$FONT_EN':expansion=strftime:text='%I\:%M %p':fontcolor=black:fontsize=24:x=1095:y=h-54:alpha='$F1'[v4b];[v4b]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=25:x=1088:y=h-58:alpha='$F2'[v_base];"
-          else
-            DATE_FILTER="[v4]drawtext=fontfile='$FONT_EN':expansion=strftime:text='%I\:%M %p':fontcolor=black:fontsize=24:x=1095:y=h-54[v_base];"
-          fi
-
-          while true; do
-            ffmpeg -re $RECONNECT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
-              -filter_complex "
-                [0:v]${CROP_FILTER}scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
-                [1:v]scale=1280:720[tbg];
-                [bg][tbg]overlay=0:0[v1];
-                [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:alpha='$FADE_A'[v2];
-                [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:alpha='$FADE_B'[v3];
-                color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
-                [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=h-60[txt_layer];
-                [v3][txt_layer]overlay=0:0[v4];
-                ${DATE_FILTER}
-                ${EVENT_FILTER}
-                [v_main]null[outv]
-              " \
-              -map "[outv]" $AUDIO_MAP \
-              -c:v libx264 -preset ultrafast -r 30 -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
-              -c:a aac -b:a 128k -ar 44100 \
-              -f tee "$TARGETS" || true
-            echo "⚠️ انقطع المصدر، جاري إعادة الاتصال خلال 3 ثوانٍ..."
-            sleep 3
-          done
+          ffmpeg -re -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
+            -filter_complex "
+              [0:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
+              [1:v]scale=1280:720[tbg];
+              [bg][tbg]overlay=0:0[v1];
+              [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:enable='lt(mod(t\,10)\,5)'[v2];
+              [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=32:x=92-tw/2:y=138:enable='gte(mod(t\,10)\,5)'[v3];
+              color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
+              [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=26:x=mod(t*95\,1070+tw)-tw:y=h-58[txt_layer];
+              [v3][txt_layer]overlay=0:0[v4];
+              [v4]drawtext=fontfile='$FONT_EN':text='$GREGORIAN_DATE':fontcolor=black:fontsize=24:x=1095:y=h-54:enable='lt(mod(t\,20)\,10)'[v5];
+              [v5]drawtext=fontfile='$FONT':text='$HIJRI_DATE':fontcolor=black:fontsize=22:x=1090:y=h-56:enable='gte(mod(t\,20)\,10)'[v_base];
+              ${EVENT_FILTER}
+              [v_main]null[outv]
+            " \
+            -map "[outv]" $AUDIO_MAP \
+            -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
+            -c:a aac -b:a 128k -ar 44100 \
+            -f tee "[f=flv:onfail=ignore]$FB_URL|[f=flv:onfail=ignore]$YT_URL"
