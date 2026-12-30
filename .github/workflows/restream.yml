@@ -90,6 +90,9 @@ jobs:
       - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
+      - name: تثبيت FFmpeg
+        uses: FedericoCarboni/setup-ffmpeg@v3
+
       - name: تحميل الخط العربي
         run: wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
