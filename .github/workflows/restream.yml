@@ -90,11 +90,11 @@ jobs:
       - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: تثبيت FFmpeg
-        uses: FedericoCarboni/setup-ffmpeg@v3
-
-      - name: تحميل الخط العربي
-        run: wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
+      - name: تثبيت FFmpeg والخطوط
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fontconfig wget fonts-noto-core
+          wget -q -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
       - name: بدء البث المباشر
         env:
@@ -191,6 +191,7 @@ jobs:
           FADE_A="if(lt(mod(t\,10)\,0.5)\,mod(t\,10)/0.5\,if(lt(mod(t\,10)\,4.5)\,1\,if(lt(mod(t\,10)\,5)\,(5-mod(t\,10))/0.5\,0)))"
           FADE_B="if(lt(mod(t\,10)\,5)\,0\,if(lt(mod(t\,10)\,5.5)\,(mod(t\,10)-5)/0.5\,if(lt(mod(t\,10)\,9.5)\,1\,(10-mod(t\,10))/0.5)))"
 
+          # منطق الساعة والتاريخ الذكي
           if [ -n "$GREGORIAN_DATE" ] && [ -n "$HIJRI_DATE" ]; then
             F1="if(lt(mod(t\,30)\,0.5)\,mod(t\,30)/0.5\,if(lt(mod(t\,30)\,9.5)\,1\,if(lt(mod(t\,30)\,10)\,(10-mod(t\,30))/0.5\,0)))"
             F2="if(lt(mod(t\,30)\,10)\,0\,if(lt(mod(t\,30)\,10.5)\,(mod(t\,30)-10)/0.5\,if(lt(mod(t\,30)\,19.5)\,1\,if(lt(mod(t\,30)\,20)\,(20-mod(t\,30))/0.5\,0))))"
@@ -209,22 +210,22 @@ jobs:
           fi
 
           while true; do
-            ffmpeg $RECONNECT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
+            ffmpeg -re $RECONNECT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
               -filter_complex "
                 [0:v]${CROP_FILTER}scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
                 [1:v]scale=1280:720[tbg];
                 [bg][tbg]overlay=0:0[v1];
                 [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:alpha='$FADE_A'[v2];
                 [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:alpha='$FADE_B'[v3];
-                color=c=black@0.0:s=1070x65,format=rgba[txt_bg];
-                [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=12[txt_layer];
-                [v3][txt_layer]overlay=0:H-72[v4];
+                color=c=black@0.0:s=1070x720,format=rgba[txt_bg];
+                [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=h-60[txt_layer];
+                [v3][txt_layer]overlay=0:0[v4];
                 ${DATE_FILTER}
                 ${EVENT_FILTER}
                 [v_main]null[outv]
               " \
               -map "[outv]" $AUDIO_MAP \
-              -c:v libx264 -preset ultrafast -r 30 -b:v 2000k -maxrate 2000k -bufsize 4000k -g 60 \
+              -c:v libx264 -preset ultrafast -r 30 -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
               -c:a aac -b:a 128k -ar 44100 \
               -f tee "$TARGETS" || true
             echo "⚠️ انقطع المصدر، جاري إعادة الاتصال خلال 3 ثوانٍ..."
