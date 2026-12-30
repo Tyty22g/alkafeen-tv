@@ -191,7 +191,6 @@ jobs:
           FADE_A="if(lt(mod(t\,10)\,0.5)\,mod(t\,10)/0.5\,if(lt(mod(t\,10)\,4.5)\,1\,if(lt(mod(t\,10)\,5)\,(5-mod(t\,10))/0.5\,0)))"
           FADE_B="if(lt(mod(t\,10)\,5)\,0\,if(lt(mod(t\,10)\,5.5)\,(mod(t\,10)-5)/0.5\,if(lt(mod(t\,10)\,9.5)\,1\,(10-mod(t\,10))/0.5)))"
 
-          # منطق الساعة والتاريخ الذكي
           if [ -n "$GREGORIAN_DATE" ] && [ -n "$HIJRI_DATE" ]; then
             F1="if(lt(mod(t\,30)\,0.5)\,mod(t\,30)/0.5\,if(lt(mod(t\,30)\,9.5)\,1\,if(lt(mod(t\,30)\,10)\,(10-mod(t\,30))/0.5\,0)))"
             F2="if(lt(mod(t\,30)\,10)\,0\,if(lt(mod(t\,30)\,10.5)\,(mod(t\,30)-10)/0.5\,if(lt(mod(t\,30)\,19.5)\,1\,if(lt(mod(t\,30)\,20)\,(20-mod(t\,30))/0.5\,0))))"
@@ -210,7 +209,7 @@ jobs:
           fi
 
           while true; do
-            ffmpeg -re $RECONNECT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
+            ffmpeg $RECONNECT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
               -filter_complex "
                 [0:v]${CROP_FILTER}scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
                 [1:v]scale=1280:720[tbg];
@@ -225,7 +224,7 @@ jobs:
                 [v_main]null[outv]
               " \
               -map "[outv]" $AUDIO_MAP \
-              -c:v libx264 -preset ultrafast -r 30 -b:v 2500k -maxrate 2500k -bufsize 5000k -g 60 \
+              -c:v libx264 -preset ultrafast -r 30 -b:v 2000k -maxrate 2000k -bufsize 4000k -g 60 \
               -c:a aac -b:a 128k -ar 44100 \
               -f tee "$TARGETS" || true
             echo "⚠️ انقطع المصدر، جاري إعادة الاتصال خلال 3 ثوانٍ..."
