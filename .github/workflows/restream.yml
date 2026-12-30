@@ -1,5 +1,9 @@
 name: Alkafeen TV Channel (720p Multi-Stream)
 
+permissions:
+  actions: write
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +35,7 @@ on:
       stream_fb1:
         description: 'فيسبوك 1 (FB_RTMP)'
         type: boolean
-        default: true
+        default: false
       stream_fb2:
         description: 'فيسبوك 2 (FB_RTMP_2)'
         type: boolean
@@ -98,6 +102,7 @@ jobs:
 
       - name: بدء البث المباشر
         env:
+          GH_TOKEN: ${{ github.token }}
           TZ: Asia/Baghdad
           SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
           CROP_LOGOS: ${{ github.event.inputs.crop_logos }}
@@ -147,13 +152,13 @@ jobs:
           fi
 
           TARGETS=""
-          [ "$S_FB1" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$FB_RTMP|"
-          [ "$S_FB2" = "true" ] && [ -n "$FB_RTMP_2" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$FB_RTMP_2|"
-          [ "$S_YT1" = "true" ] && [ -n "$YT_RTMP" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP|"
-          [ "$S_YT2" = "true" ] && [ -n "$YT_RTMP_2" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_2|"
-          [ "$S_YT3" = "true" ] && [ -n "$YT_RTMP_3" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_3|"
-          [ "$S_YT4" = "true" ] && [ -n "$YT_RTMP_4" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_4|"
-          [ "$S_YT5" = "true" ] && [ -n "$YT_RTMP_5" ] && TARGETS="${TARGETS}[f=flv:onfail=ignore]$YT_RTMP_5|"
+          [ "$S_FB1" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP|"
+          [ "$S_FB2" = "true" ] && [ -n "$FB_RTMP_2" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP_2|"
+          [ "$S_YT1" = "true" ] && [ -n "$YT_RTMP" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP|"
+          [ "$S_YT2" = "true" ] && [ -n "$YT_RTMP_2" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_2|"
+          [ "$S_YT3" = "true" ] && [ -n "$YT_RTMP_3" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_3|"
+          [ "$S_YT4" = "true" ] && [ -n "$YT_RTMP_4" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_4|"
+          [ "$S_YT5" = "true" ] && [ -n "$YT_RTMP_5" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_5|"
           TARGETS="${TARGETS%|}"
           [ -z "$TARGETS" ] && echo "❌ لم تختر أي قناة أو لم تضف مفاتيحها في Secrets!" && exit 1
 
@@ -200,8 +205,16 @@ jobs:
             DATE_FILTER="[v4]drawtext=fontfile='$FONT_EN':expansion=strftime:text='%I\:%M %p':fontcolor=black:fontsize=24:x=1095:y=h-54[v_base];"
           fi
 
+          # مدة الجلسة: 5 ساعات و50 دقيقة (21000 ثانية)
+          MAX_SECONDS=21000
           while true; do
-            ffmpeg $INPUT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
+            REMAINING=$((MAX_SECONDS - SECONDS))
+            if [ "$REMAINING" -le 0 ]; then
+              echo "🔄 انتهت مدة الجلسة (5 ساعات و50 دقيقة)، جاري تشغيل جلسة جديدة تلقائياً..."
+              break
+            fi
+
+            timeout "$REMAINING" ffmpeg $INPUT_OPTS -i "$SOURCE_URL" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
               -filter_complex "
                 [0:v]${CROP_FILTER}scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
                 [1:v]scale=1280:720[tbg];
@@ -220,6 +233,31 @@ jobs:
               -c:a aac -b:a 128k -ar 44100 \
               -flags +global_header \
               -f tee "$TARGETS" || true
-            echo "⚠️ المصدر متوقف، جاري إعادة المحاولة خلال 15 ثانية..."
-            sleep 15
+
+            if [ "$SECONDS" -ge "$MAX_SECONDS" ]; then
+              echo "🔄 انتهت مدة الجلسة، جاري تشغيل جلسة جديدة تلقائياً..."
+              break
+            fi
+
+            echo "⚠️ انقطع الاتصال، جاري إعادة الاتصال خلال ثانيتين..."
+            sleep 2
           done
+
+          gh workflow run "${{ github.workflow }}" --ref "${{ github.ref_name }}" \
+            -f source_preset="${{ github.event.inputs.source_preset }}" \
+            -f custom_source_url="${{ github.event.inputs.custom_source_url }}" \
+            -f crop_logos="${{ github.event.inputs.crop_logos }}" \
+            -f theme="${{ github.event.inputs.theme }}" \
+            -f stream_fb1="${{ github.event.inputs.stream_fb1 }}" \
+            -f stream_fb2="${{ github.event.inputs.stream_fb2 }}" \
+            -f stream_yt1="${{ github.event.inputs.stream_yt1 }}" \
+            -f stream_yt2="${{ github.event.inputs.stream_yt2 }}" \
+            -f stream_yt3="${{ github.event.inputs.stream_yt3 }}" \
+            -f stream_yt4="${{ github.event.inputs.stream_yt4 }}" \
+            -f stream_yt5="${{ github.event.inputs.stream_yt5 }}" \
+            -f live_word="${{ github.event.inputs.live_word }}" \
+            -f hijri_date="${{ github.event.inputs.hijri_date }}" \
+            -f gregorian_date="${{ github.event.inputs.gregorian_date }}" \
+            -f location_text="${{ github.event.inputs.location_text }}" \
+            -f audio_playlist="${{ github.event.inputs.audio_playlist }}" \
+            -f ticker_text="${{ github.event.inputs.ticker_text }}"
