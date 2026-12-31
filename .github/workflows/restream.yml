@@ -32,6 +32,10 @@ on:
         description: 'إخفاء شعارات المصدر (قص خفيف للشاشة)'
         type: boolean
         default: false
+      mute_audio:
+        description: 'كتم الصوت الأصلي للبث'
+        type: boolean
+        default: false
       theme:
         description: 'طابع البث'
         type: choice
@@ -102,11 +106,8 @@ jobs:
       - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: تثبيت FFmpeg والخطوط
-        run: |
-          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg fontconfig jq curl
-          wget -q --timeout=10 -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
+      - name: تحميل الخط العربي
+        run: wget -q --timeout=10 -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
       - name: بدء البث المباشر
         env:
@@ -117,6 +118,7 @@ jobs:
           IN_SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
           IN_BACKUP_URL: ${{ github.event.inputs.backup_source_url }}
           IN_CROP_LOGOS: ${{ github.event.inputs.crop_logos }}
+          IN_MUTE_AUDIO: ${{ github.event.inputs.mute_audio }}
           IN_THEME: ${{ github.event.inputs.theme }}
           S_FB1: ${{ github.event.inputs.stream_fb1 }}
           S_FB2: ${{ github.event.inputs.stream_fb2 }}
@@ -129,7 +131,7 @@ jobs:
           IN_HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
           IN_GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
           IN_LOCATION_TEXT: ${{ github.event.inputs.location_text }}
-          AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
+          IN_AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           IN_TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
           FB_RTMP: ${{ secrets.FB_RTMP }}
           FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
@@ -157,20 +159,6 @@ jobs:
           TARGETS="${TARGETS%|}"
           [ -z "$TARGETS" ] && echo "❌ لم تختر أي قناة أو لم تضف مفاتيحها في Secrets!" && exit 1
 
-          AUDIO_INPUT=""
-          AUDIO_MAP="-map 0:a:0?"
-          if [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
-            > list.txt
-            ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 2 -q:a 9 -acodec libmp3lame silence.mp3 -y -loglevel error
-            for f in "audio/$AUDIO_PLAYLIST"/*.mp3; do
-              [ -e "$f" ] && echo "file '$PWD/$f'" >> list.txt && echo "file '$PWD/silence.mp3'" >> list.txt
-            done
-            if [ -s list.txt ]; then
-              AUDIO_INPUT="-stream_loop -1 -f concat -safe 0 -i list.txt"
-              AUDIO_MAP="-map 2:a"
-            fi
-          fi
-
           fetch_live_cfg() {
             [ -z "$SETTINGS_FILE" ] && return 1
             curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
@@ -188,11 +176,13 @@ jobs:
             SOURCE_URL="$IN_SOURCE_URL"
             BACKUP_URL="$IN_BACKUP_URL"
             CROP_LOGOS="$IN_CROP_LOGOS"
+            MUTE_AUDIO="$IN_MUTE_AUDIO"
             THEME="$IN_THEME"
             LIVE_WORD="$IN_LIVE_WORD"
             HIJRI_DATE="$IN_HIJRI_DATE"
             GREGORIAN_DATE="$IN_GREGORIAN_DATE"
             LOCATION_TEXT="$IN_LOCATION_TEXT"
+            AUDIO_PLAYLIST="$IN_AUDIO_PLAYLIST"
             TICKER_TEXT="$IN_TICKER_TEXT"
 
             CFG_HASH=""
@@ -201,8 +191,10 @@ jobs:
               [ "$(jq -r '.source_url // ""' live_cfg.json)" != "" ] && SOURCE_URL=$(jq -r '.source_url' live_cfg.json)
               [ "$(jq -r '.backup_url // ""' live_cfg.json)" != "" ] && BACKUP_URL=$(jq -r '.backup_url' live_cfg.json)
               CROP_LOGOS=$(jq -r --arg d "$CROP_LOGOS" 'if has("crop_logos") then .crop_logos else $d end' live_cfg.json)
+              MUTE_AUDIO=$(jq -r --arg d "$MUTE_AUDIO" 'if has("mute_audio") then .mute_audio else $d end' live_cfg.json)
               THEME=$(jq -r --arg d "$THEME" '.theme // $d' live_cfg.json)
               LIVE_WORD=$(jq -r --arg d "$LIVE_WORD" '.live_word // $d' live_cfg.json)
+              AUDIO_PLAYLIST=$(jq -r --arg d "$AUDIO_PLAYLIST" '.audio_playlist // $d' live_cfg.json)
               LOCATION_TEXT=$(jq -r --arg d "$LOCATION_TEXT" '.location_text // $d' live_cfg.json)
               [ "$(jq -r 'if .show_location == false then "false" else "true" end' live_cfg.json)" = "false" ] && LOCATION_TEXT=""
               HIJRI_DATE=$(jq -r --arg d "$HIJRI_DATE" '.hijri_date // $d' live_cfg.json)
@@ -210,6 +202,23 @@ jobs:
               GREGORIAN_DATE=$(jq -r --arg d "$GREGORIAN_DATE" '.gregorian_date // $d' live_cfg.json)
               [ "$(jq -r 'if .show_gregorian == false then "false" else "true" end' live_cfg.json)" = "false" ] && GREGORIAN_DATE=""
               TICKER_TEXT=$(jq -r --arg d "$TICKER_TEXT" '.ticker_text // $d' live_cfg.json)
+            fi
+
+            AUDIO_INPUT=""
+            AUDIO_MAP="-map 0:a:0?"
+            if [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
+              > list.txt
+              ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 2 -q:a 9 -acodec libmp3lame silence.mp3 -y -loglevel error
+              for f in "audio/$AUDIO_PLAYLIST"/*.mp3; do
+                [ -e "$f" ] && echo "file '$PWD/$f'" >> list.txt && echo "file '$PWD/silence.mp3'" >> list.txt
+              done
+              if [ -s list.txt ]; then
+                AUDIO_INPUT="-stream_loop -1 -f concat -safe 0 -i list.txt"
+                AUDIO_MAP="-map 2:a"
+              fi
+            elif [ "$MUTE_AUDIO" = "true" ]; then
+              AUDIO_INPUT="-f lavfi -i anullsrc=r=44100:cl=stereo"
+              AUDIO_MAP="-map 2:a"
             fi
 
             CROP_FILTER=""
@@ -304,6 +313,7 @@ jobs:
             -f backup_source_url="${{ github.event.inputs.backup_source_url }}" \
             -f settings_file="${{ github.event.inputs.settings_file }}" \
             -f crop_logos="${{ github.event.inputs.crop_logos }}" \
+            -f mute_audio="${{ github.event.inputs.mute_audio }}" \
             -f theme="${{ github.event.inputs.theme }}" \
             -f stream_fb1="${{ github.event.inputs.stream_fb1 }}" \
             -f stream_fb2="${{ github.event.inputs.stream_fb2 }}" \
