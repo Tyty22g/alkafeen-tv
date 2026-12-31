@@ -279,7 +279,7 @@ jobs:
               [ -z "$SRC" ] && continue
               INPUT_OPTS="-analyzeduration 10000000 -probesize 10000000"
               if [[ "$SRC" == http* ]]; then
-                INPUT_OPTS="$INPUT_OPTS -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -rw_timeout 15000000"
+                INPUT_OPTS="$INPUT_OPTS -re -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -rw_timeout 15000000"
               elif [[ "$SRC" == rtmp* ]]; then
                 INPUT_OPTS="$INPUT_OPTS -rtmp_live live"
               fi
