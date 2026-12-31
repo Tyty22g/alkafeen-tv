@@ -195,11 +195,9 @@ jobs:
             LOCATION_TEXT="$IN_LOCATION_TEXT"
             TICKER_TEXT="$IN_TICKER_TEXT"
 
-            OTHER_HASH=""
-            TICKER_HASH=""
+            CFG_HASH=""
             if fetch_live_cfg; then
-              OTHER_HASH=$(jq -c 'del(.ticker_text)' live_cfg.json | md5sum)
-              TICKER_HASH=$(jq -r '.ticker_text // ""' live_cfg.json | md5sum)
+              CFG_HASH=$(md5sum live_cfg.json)
               [ "$(jq -r '.source_url // ""' live_cfg.json)" != "" ] && SOURCE_URL=$(jq -r '.source_url' live_cfg.json)
               [ "$(jq -r '.backup_url // ""' live_cfg.json)" != "" ] && BACKUP_URL=$(jq -r '.backup_url' live_cfg.json)
               CROP_LOGOS=$(jq -r --arg d "$CROP_LOGOS" 'if has("crop_logos") then .crop_logos else $d end' live_cfg.json)
@@ -254,13 +252,8 @@ jobs:
                 while true; do
                   sleep 15
                   if fetch_live_cfg; then
-                    NEW_TH=$(jq -r '.ticker_text // ""' live_cfg.json | md5sum)
-                    if [ "$NEW_TH" != "$TICKER_HASH" ]; then
-                      jq -r '.ticker_text // ""' live_cfg.json > ticker.txt.tmp && mv ticker.txt.tmp ticker.txt
-                      TICKER_HASH="$NEW_TH"
-                    fi
-                    NEW_OH=$(jq -c 'del(.ticker_text)' live_cfg.json | md5sum)
-                    if [ "$NEW_OH" != "$OTHER_HASH" ]; then
+                    NEW_HASH=$(md5sum live_cfg.json)
+                    if [ "$NEW_HASH" != "$CFG_HASH" ]; then
                       pkill -x ffmpeg || true
                       break
                     fi
@@ -287,7 +280,7 @@ jobs:
                   [v1]drawtext=fontfile='$FONT_EN':text='LIVE':fontcolor=white:fontsize=30:x=92-tw/2:y=145:enable='lt(mod(t\,10)\,5)'[v2];
                   [v2]drawtext=fontfile='$FONT':text='$LIVE_WORD':fontcolor=white:fontsize=34:x=92-tw/2:y=136:enable='gte(mod(t\,10)\,5)'[v3];
                   color=c=black@0.0:s=1070x65,format=rgba[txt_bg];
-                  [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':reload=1:fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=12[txt_layer];
+                  [txt_bg]drawtext=fontfile='$FONT':textfile='ticker.txt':fontcolor=white:fontsize=28:x=mod(t*95\,1070+tw)-tw:y=12[txt_layer];
                   [v3][txt_layer]overlay=0:H-72[v4];
                   ${DATE_FILTER}
                   ${EVENT_FILTER}
