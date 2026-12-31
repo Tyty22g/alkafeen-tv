@@ -8,7 +8,7 @@
   "backup_url": "",
 
   "_شرح_القص": "إخفاء شعارات القناة الأصلية (true = تشغيل ، false = إيقاف)",
-  "crop_logos": false,
+  "crop_logos": true,
 
   "_شرح_كتم_الصوت": "كتم صوت البث الأصلي (true = كتم ، false = إبقاء الصوت)",
   "mute_audio": false,
