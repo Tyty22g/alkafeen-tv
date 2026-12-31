@@ -6,6 +6,92 @@ permissions:
 
 on:
   workflow_dispatch:
+    inputs:
+      source_preset:
+        description: 'اختر سيرفر البث المحفوظ'
+        type: choice
+        required: true
+        default: 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
+        options:
+          - 'rtmp://146.190.86.43/ANSARY/4m0sn5vimsd0pa5rgjm49ejs9n1ffs39'
+          - 'https://live.imamhossaintv.com/live/ih6.m3u8'
+          - 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
+      custom_source_url:
+        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 - اختياري)'
+        required: false
+        default: ''
+      backup_source_url:
+        description: 'رابط احتياطي (يعمل تلقائياً إذا توقف الأساسي - اختياري)'
+        required: false
+        default: ''
+      settings_file:
+        description: 'ملف التعديل الحي لهذا البث (اختياري - مثال: stream1.json)'
+        required: false
+        default: ''
+      crop_logos:
+        description: 'إخفاء شعارات المصدر (قص خفيف للشاشة)'
+        type: boolean
+        default: false
+      theme:
+        description: 'طابع البث'
+        type: choice
+        required: true
+        default: 'عادي'
+        options:
+          - 'عادي'
+          - 'حزن'
+      stream_fb1:
+        description: 'فيسبوك 1 (FB_RTMP)'
+        type: boolean
+        default: false
+      stream_fb2:
+        description: 'فيسبوك 2 (FB_RTMP_2)'
+        type: boolean
+        default: false
+      stream_yt1:
+        description: 'يوتيوب 1 (YT_RTMP)'
+        type: boolean
+        default: true
+      stream_yt2:
+        description: 'يوتيوب 2 (YT_RTMP_2)'
+        type: boolean
+        default: false
+      stream_yt3:
+        description: 'يوتيوب 3 (YT_RTMP_3)'
+        type: boolean
+        default: false
+      stream_yt4:
+        description: 'يوتيوب 4 (YT_RTMP_4)'
+        type: boolean
+        default: false
+      stream_yt5:
+        description: 'يوتيوب 5 (YT_RTMP_5)'
+        type: boolean
+        default: false
+      live_word:
+        description: 'كلمة البث المباشر بالعربي (تتقلب مع LIVE)'
+        required: true
+        default: 'مباشر'
+      hijri_date:
+        description: 'التاريخ الهجري (اتركه فارغاً للإخفاء)'
+        required: false
+        default: 'الاثنين 18 رجب'
+      gregorian_date:
+        description: 'التاريخ الميلادي (اتركه فارغاً للإخفاء)'
+        required: false
+        default: '2026/12/28'
+      location_text:
+        description: 'عنوان/مكان الحدث (اتركه فارغاً للإخفاء)'
+        required: false
+        default: ''
+      audio_playlist:
+        description: 'اسم مجلد الصوتيات داخل audio (اتركه فارغاً لصوت البث الأصلي)'
+        required: false
+        default: ''
+      ticker_text:
+        description: 'نص الشريط الإخباري (الأدعية)'
+        required: true
+        default: 'شبكة الكفين الحسينية ترحب بكم في البث المباشر  •  اللهم صل على محمد وآل محمد وعجل فرجهم  •  السلام على الحسين وعلى علي بن الحسين وعلى أولاد الحسين وعلى أصحاب الحسين  •  اللهم كن لوليك الحجة بن الحسن صلواتك عليه وعلى آبائه في هذه الساعة وفي كل ساعة ولياً وحافظاً وقائداً وناصراً ودليلاً وعيناً حتى تسكنه أرضك طوعاً وتمتعه فيها طويلاً  •  نسألكم الدعاء  •  شبكة الكفين الحسينية'
 
 jobs:
   restream:
@@ -27,6 +113,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TZ: Asia/Baghdad
           REPO: ${{ github.repository }}
+          SETTINGS_FILE: ${{ github.event.inputs.settings_file }}
+          IN_SOURCE_URL: ${{ github.event.inputs.custom_source_url || github.event.inputs.source_preset }}
+          IN_BACKUP_URL: ${{ github.event.inputs.backup_source_url }}
+          IN_CROP_LOGOS: ${{ github.event.inputs.crop_logos }}
+          IN_THEME: ${{ github.event.inputs.theme }}
+          S_FB1: ${{ github.event.inputs.stream_fb1 }}
+          S_FB2: ${{ github.event.inputs.stream_fb2 }}
+          S_YT1: ${{ github.event.inputs.stream_yt1 }}
+          S_YT2: ${{ github.event.inputs.stream_yt2 }}
+          S_YT3: ${{ github.event.inputs.stream_yt3 }}
+          S_YT4: ${{ github.event.inputs.stream_yt4 }}
+          S_YT5: ${{ github.event.inputs.stream_yt5 }}
+          IN_LIVE_WORD: ${{ github.event.inputs.live_word }}
+          IN_HIJRI_DATE: ${{ github.event.inputs.hijri_date }}
+          IN_GREGORIAN_DATE: ${{ github.event.inputs.gregorian_date }}
+          IN_LOCATION_TEXT: ${{ github.event.inputs.location_text }}
+          AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
+          IN_TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
           FB_RTMP: ${{ secrets.FB_RTMP }}
           FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
           YT_RTMP: ${{ secrets.YT_RTMP }}
@@ -42,9 +146,35 @@ jobs:
           fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
 
-          fetch_settings() {
+          TARGETS=""
+          [ "$S_FB1" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP|"
+          [ "$S_FB2" = "true" ] && [ -n "$FB_RTMP_2" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP_2|"
+          [ "$S_YT1" = "true" ] && [ -n "$YT_RTMP" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP|"
+          [ "$S_YT2" = "true" ] && [ -n "$YT_RTMP_2" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_2|"
+          [ "$S_YT3" = "true" ] && [ -n "$YT_RTMP_3" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_3|"
+          [ "$S_YT4" = "true" ] && [ -n "$YT_RTMP_4" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_4|"
+          [ "$S_YT5" = "true" ] && [ -n "$YT_RTMP_5" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_5|"
+          TARGETS="${TARGETS%|}"
+          [ -z "$TARGETS" ] && echo "❌ لم تختر أي قناة أو لم تضف مفاتيحها في Secrets!" && exit 1
+
+          AUDIO_INPUT=""
+          AUDIO_MAP="-map 0:a:0?"
+          if [ -n "$AUDIO_PLAYLIST" ] && [ -d "audio/$AUDIO_PLAYLIST" ]; then
+            > list.txt
+            ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 2 -q:a 9 -acodec libmp3lame silence.mp3 -y -loglevel error
+            for f in "audio/$AUDIO_PLAYLIST"/*.mp3; do
+              [ -e "$f" ] && echo "file '$PWD/$f'" >> list.txt && echo "file '$PWD/silence.mp3'" >> list.txt
+            done
+            if [ -s list.txt ]; then
+              AUDIO_INPUT="-stream_loop -1 -f concat -safe 0 -i list.txt"
+              AUDIO_MAP="-map 2:a"
+            fi
+          fi
+
+          fetch_live_cfg() {
+            [ -z "$SETTINGS_FILE" ] && return 1
             curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-              "https://api.github.com/repos/$REPO/contents/settings.json" > settings.json || true
+              "https://api.github.com/repos/$REPO/contents/$SETTINGS_FILE" > live_cfg.json
           }
 
           MAX_SECONDS=21000
@@ -55,41 +185,33 @@ jobs:
               break
             fi
 
-            fetch_settings
-            OTHER_HASH=$(jq -c 'del(.ticker_text)' settings.json | md5sum)
-            TICKER_HASH=$(jq -r '.ticker_text // ""' settings.json | md5sum)
+            SOURCE_URL="$IN_SOURCE_URL"
+            BACKUP_URL="$IN_BACKUP_URL"
+            CROP_LOGOS="$IN_CROP_LOGOS"
+            THEME="$IN_THEME"
+            LIVE_WORD="$IN_LIVE_WORD"
+            HIJRI_DATE="$IN_HIJRI_DATE"
+            GREGORIAN_DATE="$IN_GREGORIAN_DATE"
+            LOCATION_TEXT="$IN_LOCATION_TEXT"
+            TICKER_TEXT="$IN_TICKER_TEXT"
 
-            SOURCE_URL=$(jq -r '.source_url // ""' settings.json)
-            BACKUP_URL=$(jq -r '.backup_url // ""' settings.json)
-            CROP_LOGOS=$(jq -r '.crop_logos // false' settings.json)
-            THEME=$(jq -r '.theme // "عادي"' settings.json)
-            LIVE_WORD=$(jq -r '.live_word // "مباشر"' settings.json)
-            LOCATION_TEXT=$(jq -r '.location_text // ""' settings.json)
-            SHOW_LOC=$(jq -r 'if .show_location == false then "false" else "true" end' settings.json)
-            HIJRI_DATE=$(jq -r '.hijri_date // ""' settings.json)
-            SHOW_HIJRI=$(jq -r 'if .show_hijri == false then "false" else "true" end' settings.json)
-            GREGORIAN_DATE=$(jq -r '.gregorian_date // ""' settings.json)
-            SHOW_GREG=$(jq -r 'if .show_gregorian == false then "false" else "true" end' settings.json)
-            TICKER_TEXT=$(jq -r '.ticker_text // "شبكة الكفين الحسينية"' settings.json)
-
-            [ "$SHOW_LOC" = "false" ] && LOCATION_TEXT=""
-            [ "$SHOW_HIJRI" = "false" ] && HIJRI_DATE=""
-            [ "$SHOW_GREG" = "false" ] && GREGORIAN_DATE=""
-
-            TARGETS=""
-            [ "$(jq -r '.fb1 // false' settings.json)" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP|"
-            [ "$(jq -r '.fb2 // false' settings.json)" = "true" ] && [ -n "$FB_RTMP_2" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP_2|"
-            [ "$(jq -r '.yt1 // false' settings.json)" = "true" ] && [ -n "$YT_RTMP" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP|"
-            [ "$(jq -r '.yt2 // false' settings.json)" = "true" ] && [ -n "$YT_RTMP_2" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_2|"
-            [ "$(jq -r '.yt3 // false' settings.json)" = "true" ] && [ -n "$YT_RTMP_3" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_3|"
-            [ "$(jq -r '.yt4 // false' settings.json)" = "true" ] && [ -n "$YT_RTMP_4" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_4|"
-            [ "$(jq -r '.yt5 // false' settings.json)" = "true" ] && [ -n "$YT_RTMP_5" ] && TARGETS="${TARGETS}[f=flv]$YT_RTMP_5|"
-            TARGETS="${TARGETS%|}"
-
-            if [ -z "$TARGETS" ] || [ -z "$SOURCE_URL" ]; then
-              echo "❌ تأكد من تفعيل قناة ووجود source_url في settings.json"
-              sleep 15
-              continue
+            OTHER_HASH=""
+            TICKER_HASH=""
+            if fetch_live_cfg; then
+              OTHER_HASH=$(jq -c 'del(.ticker_text)' live_cfg.json | md5sum)
+              TICKER_HASH=$(jq -r '.ticker_text // ""' live_cfg.json | md5sum)
+              [ "$(jq -r '.source_url // ""' live_cfg.json)" != "" ] && SOURCE_URL=$(jq -r '.source_url' live_cfg.json)
+              [ "$(jq -r '.backup_url // ""' live_cfg.json)" != "" ] && BACKUP_URL=$(jq -r '.backup_url' live_cfg.json)
+              CROP_LOGOS=$(jq -r --arg d "$CROP_LOGOS" 'if has("crop_logos") then .crop_logos else $d end' live_cfg.json)
+              THEME=$(jq -r --arg d "$THEME" '.theme // $d' live_cfg.json)
+              LIVE_WORD=$(jq -r --arg d "$LIVE_WORD" '.live_word // $d' live_cfg.json)
+              LOCATION_TEXT=$(jq -r --arg d "$LOCATION_TEXT" '.location_text // $d' live_cfg.json)
+              [ "$(jq -r 'if .show_location == false then "false" else "true" end' live_cfg.json)" = "false" ] && LOCATION_TEXT=""
+              HIJRI_DATE=$(jq -r --arg d "$HIJRI_DATE" '.hijri_date // $d' live_cfg.json)
+              [ "$(jq -r 'if .show_hijri == false then "false" else "true" end' live_cfg.json)" = "false" ] && HIJRI_DATE=""
+              GREGORIAN_DATE=$(jq -r --arg d "$GREGORIAN_DATE" '.gregorian_date // $d' live_cfg.json)
+              [ "$(jq -r 'if .show_gregorian == false then "false" else "true" end' live_cfg.json)" = "false" ] && GREGORIAN_DATE=""
+              TICKER_TEXT=$(jq -r --arg d "$TICKER_TEXT" '.ticker_text // $d' live_cfg.json)
             fi
 
             CROP_FILTER=""
@@ -109,9 +231,11 @@ jobs:
 
             EVENT_INPUT=""
             EVENT_FILTER="[v_base]null[v_main];"
+            IDX_EV=2
+            if [ -n "$AUDIO_INPUT" ]; then IDX_EV=3; fi
             if [ -n "$LOCATION_TEXT" ] && [ -f "$EVENT_BG" ]; then
               EVENT_INPUT="-i $EVENT_BG"
-              EVENT_FILTER="[2:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=26:x=1050-tw:y=h-128[v_main];"
+              EVENT_FILTER="[$IDX_EV:v]scale=1280:720[ev];[v_base][ev]overlay=0:0[v_ev];[v_ev]drawtext=fontfile='$FONT':text='$LOCATION_TEXT':fontcolor=white:fontsize=26:x=1050-tw:y=h-128[v_main];"
             fi
 
             if [ -n "$GREGORIAN_DATE" ] && [ -n "$HIJRI_DATE" ]; then
@@ -124,25 +248,27 @@ jobs:
               DATE_FILTER="[v4]drawtext=fontfile='$FONT_EN':expansion=strftime:text='%I\:%M %p':fontcolor=black:fontsize=24:x=1095:y=h-54[v_base];"
             fi
 
-            (
-              while true; do
-                sleep 15
-                fetch_settings
-                NEW_TICKER_HASH=$(jq -r '.ticker_text // ""' settings.json | md5sum)
-                if [ "$NEW_TICKER_HASH" != "$TICKER_HASH" ]; then
-                  jq -r '.ticker_text // ""' settings.json > ticker.txt.tmp && mv ticker.txt.tmp ticker.txt
-                  TICKER_HASH="$NEW_TICKER_HASH"
-                  echo "📝 تم تحديث الشريط الإخباري على الهواء مباشرة."
-                fi
-                NEW_OTHER_HASH=$(jq -c 'del(.ticker_text)' settings.json | md5sum)
-                if [ "$NEW_OTHER_HASH" != "$OTHER_HASH" ]; then
-                  echo "🔄 تم رصد تعديل في الإعدادات، جاري التحديث..."
-                  pkill -x ffmpeg || true
-                  break
-                fi
-              done
-            ) &
-            WATCHER_PID=$!
+            WATCHER_PID=""
+            if [ -n "$SETTINGS_FILE" ]; then
+              (
+                while true; do
+                  sleep 15
+                  if fetch_live_cfg; then
+                    NEW_TH=$(jq -r '.ticker_text // ""' live_cfg.json | md5sum)
+                    if [ "$NEW_TH" != "$TICKER_HASH" ]; then
+                      jq -r '.ticker_text // ""' live_cfg.json > ticker.txt.tmp && mv ticker.txt.tmp ticker.txt
+                      TICKER_HASH="$NEW_TH"
+                    fi
+                    NEW_OH=$(jq -c 'del(.ticker_text)' live_cfg.json | md5sum)
+                    if [ "$NEW_OH" != "$OTHER_HASH" ]; then
+                      pkill -x ffmpeg || true
+                      break
+                    fi
+                  fi
+                done
+              ) &
+              WATCHER_PID=$!
+            fi
 
             for SRC in "$SOURCE_URL" "$BACKUP_URL"; do
               [ -z "$SRC" ] && continue
@@ -153,7 +279,7 @@ jobs:
                 INPUT_OPTS="$INPUT_OPTS -rtmp_live live"
               fi
 
-              timeout "$REMAINING" ffmpeg $INPUT_OPTS -i "$SRC" -i "$TICKER_BG" $EVENT_INPUT \
+              timeout "$REMAINING" ffmpeg $INPUT_OPTS -i "$SRC" -i "$TICKER_BG" $AUDIO_INPUT $EVENT_INPUT \
                 -filter_complex "
                   [0:v]${CROP_FILTER}scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[bg];
                   [1:v]scale=1280:720[tbg];
@@ -167,15 +293,35 @@ jobs:
                   ${EVENT_FILTER}
                   [v_main]null[outv]
                 " \
-                -map "[outv]" -map "0:a:0?" \
+                -map "[outv]" $AUDIO_MAP \
                 -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 30 -b:v 2000k -maxrate 2000k -bufsize 4000k -g 60 \
                 -c:a aac -b:a 128k -ar 44100 \
                 -flags +global_header \
                 -f tee "$TARGETS" || true
             done
 
-            kill $WATCHER_PID 2>/dev/null || true
+            [ -n "$WATCHER_PID" ] && kill $WATCHER_PID 2>/dev/null || true
+            [ "$SECONDS" -ge "$MAX_SECONDS" ] && break
             sleep 2
           done
 
-          gh workflow run "${{ github.workflow }}" --ref "${{ github.ref_name }}"
+          gh workflow run "${{ github.workflow }}" --ref "${{ github.ref_name }}" \
+            -f source_preset="${{ github.event.inputs.source_preset }}" \
+            -f custom_source_url="${{ github.event.inputs.custom_source_url }}" \
+            -f backup_source_url="${{ github.event.inputs.backup_source_url }}" \
+            -f settings_file="${{ github.event.inputs.settings_file }}" \
+            -f crop_logos="${{ github.event.inputs.crop_logos }}" \
+            -f theme="${{ github.event.inputs.theme }}" \
+            -f stream_fb1="${{ github.event.inputs.stream_fb1 }}" \
+            -f stream_fb2="${{ github.event.inputs.stream_fb2 }}" \
+            -f stream_yt1="${{ github.event.inputs.stream_yt1 }}" \
+            -f stream_yt2="${{ github.event.inputs.stream_yt2 }}" \
+            -f stream_yt3="${{ github.event.inputs.stream_yt3 }}" \
+            -f stream_yt4="${{ github.event.inputs.stream_yt4 }}" \
+            -f stream_yt5="${{ github.event.inputs.stream_yt5 }}" \
+            -f live_word="${{ github.event.inputs.live_word }}" \
+            -f hijri_date="${{ github.event.inputs.hijri_date }}" \
+            -f gregorian_date="${{ github.event.inputs.gregorian_date }}" \
+            -f location_text="${{ github.event.inputs.location_text }}" \
+            -f audio_playlist="${{ github.event.inputs.audio_playlist }}" \
+            -f ticker_text="${{ github.event.inputs.ticker_text }}"
