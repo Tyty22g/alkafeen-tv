@@ -6,13 +6,14 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    body { width: 1280px; height: 720px; overflow: hidden; background: #070b12; color: #f0f6fc; display: flex; flex-direction: column; }
+    body { width: 1280px; height: 720px; overflow: hidden; background: #070b12; color: #f0f6fc; display: flex; flex-direction: column; position: relative; }
     .topbar { height: 54px; background: #0d1420; border-bottom: 2px solid #1f2d42; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
-    .title { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; letter-spacing: 0.4px; }
+    .title { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
     .live-badge { background: #da3633; color: #fff; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: 800; }
     .clock { font-size: 17px; font-weight: 700; color: #58a6ff; }
-    .main { flex: 1; display: flex; height: 612px; }
+    .main { flex: 1; display: flex; height: 612px; position: relative; }
     #map { flex: 1; height: 100%; background: #09101a; }
+    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
     .sidebar { width: 375px; background: #0b111c; border-left: 2px solid #1f2d42; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
     .side-head { font-size: 14px; font-weight: 700; color: #8b949e; padding-bottom: 6px; border-bottom: 1px solid #1f2d42; text-transform: uppercase; }
     .quake-item { background: #121b2b; border: 1px solid #1f2d42; border-radius: 8px; padding: 9px 11px; display: flex; align-items: center; gap: 10px; }
@@ -24,18 +25,27 @@
     .q-place { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .q-meta { font-size: 11px; color: #8b949e; margin-top: 3px; }
     .ticker { height: 54px; background: #0d1420; border-top: 2px solid #1f2d42; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
-    .ticker-label { background: #da3633; color: #fff; height: 100%; display: flex; align-items: center; padding: 0 18px; font-weight: 800; font-size: 14px; z-index: 2; text-transform: uppercase; }
+    .ticker-label { background: #da3633; color: #fff; height: 100%; display: flex; align-items: center; padding: 0 18px; font-weight: 800; font-size: 14px; z-index: 2; }
     .ticker-text { display: inline-block; padding-left: 100%; font-size: 16px; animation: scroll 30s linear infinite; }
     @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    #alertBox {
+      position: absolute; top: 70px; left: 20px; z-index: 999; background: rgba(218, 54, 51, 0.95);
+      border: 2px solid #fff; border-radius: 10px; padding: 14px 20px; display: none;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.6); max-width: 520px;
+    }
+    #alertBox h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
+    #alertBox p { font-size: 14px; color: #fff; font-weight: 600; }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div class="title">
-      <span class="live-badge">● LIVE</span>
-      <span>GLOBAL EARTHQUAKE MONITOR 24/7</span>
-    </div>
+    <div class="title"><span class="live-badge">● LIVE</span><span>GLOBAL EARTHQUAKE MONITOR 24/7</span></div>
     <div class="clock" id="clock">--:--:-- UTC</div>
+  </div>
+
+  <div id="alertBox">
+    <h3>⚠️ NEW EARTHQUAKE DETECTED</h3>
+    <p id="alertMsg"></p>
   </div>
 
   <div class="main">
@@ -53,13 +63,40 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([20, 10], 2);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 18 }).addTo(map);
+    const map = L.map('map', { zoomControl: false, attributionControl: false, zoomSnap: 0.25 }).setView([15, 0], 1.5);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
     const markersLayer = L.layerGroup().addTo(map);
 
+    let lastTopId = null;
+
+    function playAlertSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.25, 0.5].forEach(delay => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.3, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function showAlert(mag, place, depth) {
+      document.getElementById('alertMsg').textContent = `Magnitude M${mag} — ${place} (Depth: ${depth} km)`;
+      const box = document.getElementById('alertBox');
+      box.style.display = 'block';
+      playAlertSound();
+      setTimeout(() => { box.style.display = 'none'; }, 15000);
+    }
+
     function updateClock() {
-      const now = new Date();
-      document.getElementById('clock').textContent = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+      document.getElementById('clock').textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
     }
     setInterval(updateClock, 1000);
     updateClock();
@@ -70,26 +107,29 @@
         const data = await res.json();
         const features = data.features.slice(0, 45);
 
+        if (features.length > 0) {
+          const newest = features[0];
+          if (lastTopId !== null && newest.id !== lastTopId) {
+            showAlert((newest.properties.mag || 0).toFixed(1), newest.properties.place || 'Unknown', (newest.geometry.coordinates[2] || 0).toFixed(0));
+          }
+          lastTopId = newest.id;
+        }
+
         markersLayer.clearLayers();
         features.forEach(f => {
           const [lng, lat] = f.geometry.coordinates;
           const mag = f.properties.mag || 0;
           const color = mag >= 5 ? '#da3633' : (mag >= 3.5 ? '#d29922' : '#2ea043');
           L.circleMarker([lat, lng], {
-            radius: Math.max(4, mag * 3),
-            color: color,
-            fillColor: color,
-            fillOpacity: 0.65,
-            weight: 1.5
+            radius: Math.max(4, mag * 3), color, fillColor: color, fillOpacity: 0.65, weight: 1.5
           }).addTo(markersLayer);
         });
 
         const list = document.getElementById('quakeList');
         list.innerHTML = '';
-        const top7 = features.slice(0, 7);
-        let tickerItems = [];
+        const tickerItems = [];
 
-        top7.forEach(f => {
+        features.slice(0, 7).forEach(f => {
           const mag = (f.properties.mag || 0).toFixed(1);
           const place = f.properties.place || 'Unknown Location';
           const depth = (f.geometry.coordinates[2] || 0).toFixed(0);
