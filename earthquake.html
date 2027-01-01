@@ -108,41 +108,35 @@
     let zoomTimeout = null;
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-    // موسيقى أخبار هادئة ومستمرة (بدون حقوق)
-    const newsPattern = [220, 261.63, 329.63, 261.63, 246.94, 293.66, 392.00, 293.66];
-    let step = 0;
-    setInterval(() => {
+    // لحن موسيقي هادئ ومتصل ومسموع بوضوح
+    const chords = [
+      [220.00, 261.63, 329.63],
+      [174.61, 220.00, 261.63],
+      [196.00, 246.94, 293.66],
+      [164.81, 196.00, 246.94]
+    ];
+    let chordIdx = 0;
+    function playChord() {
       try {
         const now = audioCtx.currentTime;
-        // نغمة إخبارية خفيفة
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = newsPattern[step % newsPattern.length];
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.035, now + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.48);
-
-        // نبض إيقاعي خفيف كل ضربة ثانية
-        if (step % 2 === 0) {
-          const bass = audioCtx.createOscillator();
-          const bGain = audioCtx.createGain();
-          bass.type = 'sine';
-          bass.frequency.value = 110;
-          bGain.gain.setValueAtTime(0.04, now);
-          bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-          bass.connect(bGain);
-          bGain.connect(audioCtx.destination);
-          bass.start(now);
-          bass.stop(now + 0.38);
-        }
-        step++;
+        chords[chordIdx % chords.length].forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.08, now + 0.8);
+          gain.gain.linearRampToValueAtTime(0.001, now + 3.8);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 3.9);
+        });
+        chordIdx++;
       } catch (e) {}
-    }, 500);
+    }
+    playChord();
+    setInterval(playChord, 3500);
 
     // صافرة إنذار سريعة عند حدوث زلزال جديد
     function playSiren() {
