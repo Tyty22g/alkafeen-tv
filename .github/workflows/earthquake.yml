@@ -42,8 +42,8 @@ jobs:
             REMAINING=$((MAX_SECONDS - SECONDS))
             [ "$REMAINING" -le 0 ] && break
 
-            timeout "$REMAINING" ffmpeg -f x11grab -framerate 30 -video_size 1280x720 -i :99.0 \
-              -f pulse -i default \
+            timeout "$REMAINING" ffmpeg -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1280x720 -i :99.0 \
+              -thread_queue_size 512 -f pulse -i default \
               -c:v libx264 -preset ultrafast -pix_fmt yuv420p -b:v 2500k -minrate 2500k -maxrate 2500k -bufsize 5000k -g 60 \
               -c:a aac -b:a 128k -ar 44100 \
               -f flv "$YT_EQ_RTMP" || true
