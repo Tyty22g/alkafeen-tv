@@ -19,7 +19,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg xvfb pulseaudio google-chrome-stable || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg xvfb pulseaudio chromium-browser
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg xvfb google-chrome-stable || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg xvfb chromium-browser
 
       - name: Start 24/7 Earthquake Stream
         env:
@@ -28,22 +28,27 @@ jobs:
         run: |
           [ -z "$YT_EQ_RTMP" ] && echo "❌ Please add YT_EQ_RTMP in GitHub Secrets!" && exit 1
 
-          pulseaudio --start --exit-idle-time=-1 || true
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
           export DISPLAY=:99
 
           BROWSER=$(command -v google-chrome || command -v chromium-browser)
-          "$BROWSER" --no-sandbox --disable-gpu --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --user-data-dir=/tmp/chrome_prof --kiosk --window-size=1280,720 "file://$PWD/earthquake.html" >/dev/null 2>&1 &
+          "$BROWSER" --no-sandbox --disable-gpu --no-first-run --no-default-browser-check --user-data-dir=/tmp/chrome_prof --kiosk --window-size=1280,720 "file://$PWD/earthquake.html" >/dev/null 2>&1 &
           sleep 5
+
+          if [ -f "bg_music.mp3" ]; then
+            AUDIO_IN="-stream_loop -1 -i bg_music.mp3"
+          else
+            AUDIO_IN="-f lavfi -i anullsrc=r=44100:cl=stereo"
+          fi
 
           MAX_SECONDS=21000
           while true; do
             REMAINING=$((MAX_SECONDS - SECONDS))
             [ "$REMAINING" -le 0 ] && break
 
-            timeout "$REMAINING" ffmpeg -use_wallclock_as_timestamps 1 -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1280x720 -i :99.0 \
-              -use_wallclock_as_timestamps 1 -thread_queue_size 512 -f pulse -i default \
+            timeout "$REMAINING" ffmpeg -f x11grab -draw_mouse 0 -framerate 30 -video_size 1280x720 -i :99.0 \
+              $AUDIO_IN \
               -c:v libx264 -preset ultrafast -pix_fmt yuv420p -b:v 2500k -minrate 2500k -maxrate 2500k -bufsize 5000k -g 60 \
               -c:a aac -b:a 128k -ar 44100 \
               -f flv "$YT_EQ_RTMP" || true
