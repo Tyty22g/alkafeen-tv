@@ -28,12 +28,12 @@
   "show_location": false,
 
   "_شرح_الهجري": "اكتب التاريخ الهجري",
-  "hijri_date": "الخميس21رجب",
+  "hijri_date": "الجمعه22رجب",
   "_شرح_إظهار_الهجري": "true = إظهار ، false = إخفاء",
   "show_hijri": true,
 
   "_شرح_الميلادي": "اكتب التاريخ الميلادي",
-  "gregorian_date": "2026/12/31",
+  "gregorian_date": "2027/1/1",
   "_شرح_إظهار_الميلادي": "true = إظهار ، false = إخفاء",
   "show_gregorian": true,
 
