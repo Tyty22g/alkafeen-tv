@@ -18,34 +18,46 @@
     }
     .channel-name { font-size: 22px; font-weight: 900; letter-spacing: 1.2px; color: #fff; }
     .channel-sub { font-size: 11px; color: #38bdf8; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
-    .stats-bar { display: flex; align-items: center; gap: 10px; }
-    .stat-pill { background: rgba(255,255,255,0.06); border: 1px solid #24344d; padding: 5px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: #cbd5e1; }
+    .stats-bar { display: flex; align-items: center; gap: 12px; }
+    .stat-pill {
+      background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3);
+      padding: 5px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 700; color: #e2e8f0; min-width: 195px; text-align: center;
+    }
     .stat-pill b { color: #38bdf8; }
-    .stat-pill.warn b { color: #f43f5e; }
-    .clock { font-size: 14.5px; font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; background: rgba(56,189,248,0.1); padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.25); }
+    .clock { font-size: 15px; font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; background: rgba(56,189,248,0.1); padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.25); }
     .main { flex: 1; display: flex; height: 592px; position: relative; }
     #map { flex: 1; height: 100%; background: #070c14; }
     .sidebar { width: 380px; background: #090f1a; border-left: 2px solid #1e2d45; padding: 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
-    .side-head { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 800; color: #94a3b8; padding-bottom: 8px; border-bottom: 1px solid #1e2d45; letter-spacing: 0.8px; text-transform: uppercase; }
-    .usgs-dot { color: #22c55e; font-size: 11px; }
+    .side-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #94a3b8; padding-bottom: 8px; border-bottom: 1px solid #1e2d45; letter-spacing: 0.8px; text-transform: uppercase; }
     .quake-item { background: linear-gradient(135deg, #111a2b 0%, #0d1522 100%); border: 1px solid #1e2d45; border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; gap: 12px; }
+    .quake-item.danger { border-color: #e11d48; background: linear-gradient(135deg, #2a0d18 0%, #150910 100%); box-shadow: 0 0 12px rgba(225,29,72,0.3); }
     .mag { min-width: 50px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; }
     .mag-low { background: linear-gradient(135deg, #16a34a, #15803d); }
     .mag-mid { background: linear-gradient(135deg, #d97706, #b45309); }
-    .mag-high { background: linear-gradient(135deg, #e11d48, #be123c); box-shadow: 0 0 12px rgba(225,29,72,0.4); }
+    .mag-high { background: linear-gradient(135deg, #e11d48, #be123c); box-shadow: 0 0 12px rgba(225,29,72,0.5); }
     .q-info { flex: 1; overflow: hidden; }
     .q-place { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc; }
     .q-meta { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
-    .ticker { height: 54px; margin-bottom: 16px; background: #09101d; border-top: 2px solid #1e2d45; border-bottom: 2px solid #1e2d45; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+    .brk { background: #e11d48; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-right: 5px; }
+    .ticker {
+      height: 54px; margin-bottom: 16px; background: #09101d; border-top: 2px solid #1e2d45; border-bottom: 2px solid #1e2d45;
+      display: flex; align-items: center; overflow: hidden; white-space: nowrap; position: relative;
+    }
+    .ticker::after {
+      content: ""; position: absolute; top: 0; left: -40%; width: 35%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(56,189,248,0.16), transparent);
+      animation: shine 6s ease-in-out infinite; pointer-events: none;
+    }
+    @keyframes shine { 0% { left: -40%; } 100% { left: 140%; } }
     .ticker-label { background: linear-gradient(90deg, #e11d48, #be123c); color: #fff; height: 100%; display: flex; align-items: center; padding: 0 20px; font-weight: 800; font-size: 13px; letter-spacing: 1px; z-index: 2; }
     .ticker-text { display: inline-block; padding-left: 100%; font-size: 16px; font-weight: 500; color: #e2e8f0; will-change: transform; animation: scroll 55s linear infinite; }
     @keyframes scroll { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-100%,0,0); } }
     #alertBox {
       position: absolute; top: 74px; left: 22px; z-index: 999; background: rgba(225, 29, 72, 0.96);
       border: 2px solid #fff; border-radius: 12px; padding: 15px 22px; display: none;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.7); max-width: 520px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7); max-width: 540px;
     }
-    #alertBox h3 { font-size: 16px; margin-bottom: 5px; color: #fff; }
+    #alertBox h3 { font-size: 15.5px; margin-bottom: 5px; color: #fff; }
     #alertBox p { font-size: 14px; color: #fff; font-weight: 600; line-height: 1.45; }
     #subBox {
       position: absolute; bottom: 84px; left: 22px; z-index: 998;
@@ -54,9 +66,16 @@
       box-shadow: 0 6px 20px rgba(0,0,0,0.5); font-size: 13.5px; color: #f8fafc;
     }
     #subBox b { color: #38bdf8; }
+    .pulse-ring {
+      width: 24px; height: 24px; border-radius: 50%; border: 3px solid #38bdf8;
+      animation: ring 1.6s ease-out infinite;
+    }
+    @keyframes ring { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
   </style>
 </head>
 <body>
+  <audio id="bgMusic" src="bg_music.mp3" loop autoplay></audio>
+
   <div class="topbar">
     <div class="brand">
       <span class="live-badge">● LIVE</span>
@@ -66,15 +85,13 @@
       </div>
     </div>
     <div class="stats-bar">
-      <div class="stat-pill">24H: <b id="statCount">--</b></div>
-      <div class="stat-pill warn">M4.5+: <b id="statSig">--</b></div>
-      <div class="stat-pill">MAX: <b id="statMax">--</b></div>
+      <div class="stat-pill" id="rotStat">24H QUAKES: <b>--</b></div>
       <div class="clock" id="clock">--:--:-- UTC</div>
     </div>
   </div>
 
   <div id="alertBox">
-    <h3>⚠️ NEW EARTHQUAKE DETECTED</h3>
+    <h3>⚠️ BREAKING: EARTHQUAKE DETECTED (MINUTES AGO)</h3>
     <p id="alertMsg"></p>
   </div>
 
@@ -85,10 +102,7 @@
   <div class="main">
     <div id="map"></div>
     <div class="sidebar">
-      <div class="side-head">
-        <span>Latest Seismic Activity</span>
-        <span class="usgs-dot">● USGS LIVE</span>
-      </div>
+      <div class="side-head"><span>Latest Seismic Activity</span><span style="color:#22c55e;">● USGS LIVE</span></div>
       <div id="quakeList" style="display:flex;flex-direction:column;gap:9px;"></div>
     </div>
   </div>
@@ -104,43 +118,25 @@
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
     const markersLayer = L.layerGroup().addTo(map);
 
-    let lastTopId = null;
-    let zoomTimeout = null;
+    let lastTopId = null, zoomTimeout = null;
+    let statsData = { count: '--', sig: '--', max: '--' }, statIdx = 0;
+    const bgMusic = document.getElementById('bgMusic');
+    bgMusic.volume = 0.5;
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-    // لحن موسيقي هادئ ومتصل ومسموع بوضوح
-    const chords = [
-      [220.00, 261.63, 329.63],
-      [174.61, 220.00, 261.63],
-      [196.00, 246.94, 293.66],
-      [164.81, 196.00, 246.94]
-    ];
-    let chordIdx = 0;
-    function playChord() {
-      try {
-        const now = audioCtx.currentTime;
-        chords[chordIdx % chords.length].forEach(freq => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.08, now + 0.8);
-          gain.gain.linearRampToValueAtTime(0.001, now + 3.8);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 3.9);
-        });
-        chordIdx++;
-      } catch (e) {}
-    }
-    playChord();
-    setInterval(playChord, 3500);
+    setInterval(() => {
+      const views = [
+        `24H QUAKES: <b>${statsData.count}</b>`,
+        `STRONG (M4.5+): <b style="color:#f43f5e">${statsData.sig}</b>`,
+        `MAX MAGNITUDE: <b>${statsData.max}</b>`
+      ];
+      document.getElementById('rotStat').innerHTML = views[statIdx % views.length];
+      statIdx++;
+    }, 5000);
 
-    // صافرة إنذار سريعة عند حدوث زلزال جديد
     function playSiren() {
       try {
+        bgMusic.pause();
         const now = audioCtx.currentTime;
         for (let i = 0; i < 12; i++) {
           const t = now + i * 0.25;
@@ -149,13 +145,14 @@
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(1100, t);
           osc.frequency.setValueAtTime(750, t + 0.12);
-          gain.gain.setValueAtTime(0.28, t);
+          gain.gain.setValueAtTime(0.35, t);
           gain.gain.exponentialRampToValueAtTime(0.01, t + 0.23);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start(t);
           osc.stop(t + 0.24);
         }
+        setTimeout(() => { bgMusic.play().catch(() => {}); }, 3500);
       } catch (e) {}
     }
 
@@ -166,7 +163,7 @@
       const time = new Date(f.properties.time).toISOString().slice(11, 19) + ' UTC';
 
       document.getElementById('alertMsg').innerHTML =
-        `Magnitude: <b>M${mag}</b> | Depth: <b>${(depth || 0).toFixed(0)} km</b><br>${place}<br>Time: ${time}`;
+        `Magnitude: <b>M${mag}</b> | Depth: <b>${(depth || 0).toFixed(0)} km</b><br>${place}<br>Occurred at: ${time}`;
       const box = document.getElementById('alertBox');
       box.style.display = 'block';
       playSiren();
@@ -201,10 +198,9 @@
         const allFeatures = data.features || [];
         const features = allFeatures.slice(0, 45);
 
-        document.getElementById('statCount').textContent = allFeatures.length;
-        document.getElementById('statSig').textContent = allFeatures.filter(f => (f.properties.mag || 0) >= 4.5).length;
-        const maxMag = allFeatures.reduce((m, f) => Math.max(m, f.properties.mag || 0), 0);
-        document.getElementById('statMax').textContent = 'M' + maxMag.toFixed(1);
+        statsData.count = allFeatures.length;
+        statsData.sig = allFeatures.filter(f => (f.properties.mag || 0) >= 4.5).length;
+        statsData.max = 'M' + allFeatures.reduce((m, f) => Math.max(m, f.properties.mag || 0), 0).toFixed(1);
 
         if (features.length > 0) {
           const newest = features[0];
@@ -220,13 +216,12 @@
           const mag = f.properties.mag || 0;
           const color = mag >= 5 ? '#e11d48' : (mag >= 3.5 ? '#d97706' : '#16a34a');
           L.circleMarker([lat, lng], {
-            radius: Math.max(4, mag * 3), color, fillColor: color, fillOpacity: 0.65, weight: 1.5
+            radius: Math.max(4, mag * 3), color, fillColor: color, fillOpacity: 0.7, weight: 1.5
           }).addTo(markersLayer);
 
           if (idx === 0) {
-            L.circleMarker([lat, lng], {
-              radius: Math.max(12, mag * 5), color: '#38bdf8', fill: false, weight: 2, dashArray: '4 4'
-            }).addTo(markersLayer);
+            const pulseIcon = L.divIcon({ className: 'pulse-ring', iconSize: [24, 24], iconAnchor: [12, 12] });
+            L.marker([lat, lng], { icon: pulseIcon }).addTo(markersLayer);
           }
         });
 
@@ -235,17 +230,20 @@
         const tickerItems = ['Stay safe & subscribe to QUAKERADAR 24/7 for live global alerts!'];
 
         features.slice(0, 7).forEach(f => {
-          const mag = (f.properties.mag || 0).toFixed(1);
+          const magNum = f.properties.mag || 0;
+          const mag = magNum.toFixed(1);
           const place = f.properties.place || 'Unknown Location';
           const depth = (f.geometry.coordinates[2] || 0).toFixed(0);
           const time = new Date(f.properties.time).toISOString().slice(11, 16) + ' UTC';
-          const cls = mag >= 5 ? 'mag-high' : (mag >= 3.5 ? 'mag-mid' : 'mag-low');
+          const cls = magNum >= 5 ? 'mag-high' : (magNum >= 3.5 ? 'mag-mid' : 'mag-low');
+          const dangerCls = magNum >= 5 ? 'danger' : '';
+          const brkTag = magNum >= 5 ? '<span class="brk">BREAKING</span>' : '';
 
           list.innerHTML += `
-            <div class="quake-item">
+            <div class="quake-item ${dangerCls}">
               <div class="mag ${cls}">${mag}</div>
               <div class="q-info">
-                <div class="q-place">${place}</div>
+                <div class="q-place">${brkTag}${place}</div>
                 <div class="q-meta">Depth: ${depth} km • ${time}</div>
               </div>
             </div>`;
@@ -257,7 +255,7 @@
     }
 
     loadQuakes();
-    setInterval(loadQuakes, 60000);
+    setInterval(loadQuakes, 15000);
   </script>
 </body>
 </html>
