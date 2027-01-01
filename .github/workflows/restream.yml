@@ -17,7 +17,7 @@ on:
           - 'https://live.imamhossaintv.com/live/ih6.m3u8'
           - 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
       custom_source_url:
-        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 / يوتيوب - اختياري)'
+        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 / يوتيوب / فيسبوك - اختياري)'
         required: false
         default: ''
       backup_source_url:
@@ -287,11 +287,11 @@ jobs:
             for SRC in "$SOURCE_URL" "$BACKUP_URL"; do
               [ -z "$SRC" ] && continue
 
-                            if [[ "$SRC" == *"youtube.com"* ]] || [[ "$SRC" == *"youtu.be"* ]] || [[ "$SRC" == *"facebook.com"* ]] || [[ "$SRC" == *"fb.watch"* ]]; then
-                echo "🔍 جاري استخراج رابط البث من يوتيوب..."
+              if [[ "$SRC" == *"youtube.com"* ]] || [[ "$SRC" == *"youtu.be"* ]] || [[ "$SRC" == *"facebook.com"* ]] || [[ "$SRC" == *"fb.watch"* ]]; then
+                echo "🔍 جاري استخراج رابط البث..."
                 YT_EXTRACTED=$(yt-dlp $COOKIES_OPT -g -f "best[protocol^=m3u8]/best" "$SRC" 2>/dev/null | head -n 1 || true)
                 if [ -z "$YT_EXTRACTED" ]; then
-                  echo "⚠️ تعذر استخراج رابط الفيس (قد يكون محظوراً على سيرفر GitHub)"
+                  echo "⚠️ تعذر استخراج الرابط (قد يكون محظوراً على سيرفر GitHub)"
                   continue
                 fi
                 SRC="$YT_EXTRACTED"
