@@ -17,7 +17,7 @@ on:
           - 'https://live.imamhossaintv.com/live/ih6.m3u8'
           - 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
       custom_source_url:
-        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 - اختياري)'
+        description: 'أو اكتب رابطاً جديداً هنا (RTMP / M3U8 / يوتيوب - اختياري)'
         required: false
         default: ''
       backup_source_url:
@@ -106,10 +106,12 @@ jobs:
       - name: سحب ملفات المستودع
         uses: actions/checkout@v4
 
-      - name: تثبيت FFmpeg والخط العربي
+      - name: تثبيت FFmpeg والخط العربي و yt-dlp
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg
+          sudo curl -sL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
           wget -q --timeout=10 -O Cairo-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf" || true
 
       - name: بدء البث المباشر
@@ -136,6 +138,7 @@ jobs:
           IN_LOCATION_TEXT: ${{ github.event.inputs.location_text }}
           IN_AUDIO_PLAYLIST: ${{ github.event.inputs.audio_playlist }}
           IN_TICKER_TEXT: ${{ github.event.inputs.ticker_text }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
           FB_RTMP: ${{ secrets.FB_RTMP }}
           FB_RTMP_2: ${{ secrets.FB_RTMP_2 }}
           YT_RTMP: ${{ secrets.YT_RTMP }}
@@ -150,6 +153,12 @@ jobs:
             FONT=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
           fi
           FONT_EN=$(fc-match -f '%{file}' 'DejaVu Sans:bold')
+
+          COOKIES_OPT=""
+          if [ -n "$YT_COOKIES" ]; then
+            printf "%s" "$YT_COOKIES" > cookies.txt
+            COOKIES_OPT="--cookies cookies.txt"
+          fi
 
           TARGETS=""
           [ "$S_FB1" = "true" ] && [ -n "$FB_RTMP" ] && TARGETS="${TARGETS}[f=flv]$FB_RTMP|"
@@ -277,6 +286,17 @@ jobs:
 
             for SRC in "$SOURCE_URL" "$BACKUP_URL"; do
               [ -z "$SRC" ] && continue
+
+              if [[ "$SRC" == *"youtube.com"* ]] || [[ "$SRC" == *"youtu.be"* ]]; then
+                echo "🔍 جاري استخراج رابط البث من يوتيوب..."
+                YT_EXTRACTED=$(yt-dlp $COOKIES_OPT -g -f "best[protocol^=m3u8]/best" "$SRC" 2>/dev/null | head -n 1 || true)
+                if [ -z "$YT_EXTRACTED" ]; then
+                  echo "⚠️ تعذر استخراج رابط يوتيوب (قد يكون محظوراً على سيرفر GitHub)"
+                  continue
+                fi
+                SRC="$YT_EXTRACTED"
+              fi
+
               INPUT_OPTS="-analyzeduration 10000000 -probesize 10000000"
               if [[ "$SRC" == http* ]]; then
                 INPUT_OPTS="$INPUT_OPTS -re -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -rw_timeout 15000000"
