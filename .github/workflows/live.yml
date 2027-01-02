@@ -29,7 +29,7 @@ jobs:
           ./start.sh
 
       - name: Trigger next stream immediately (24/7)
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
