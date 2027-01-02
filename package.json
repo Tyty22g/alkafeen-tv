@@ -1,0 +1,14 @@
+{
+  "name": "live24-youtube-stream",
+  "version": "1.0.0",
+  "description": "LIVE 24 - 24/7 Breaking News YouTube Stream from Telegram",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.19.2",
+    "ws": "^8.17.1"
+  }
+}
