@@ -17,7 +17,6 @@ chromium-browser --no-sandbox --disable-gpu --kiosk \
   --window-size=1280,720 http://localhost:3000 &
 sleep 5
 
-# تجهيز روابط RTMP (يدعم قناة واحدة أو عدة قنوات مفصولة بفاصلة)
 IFS=',' read -ra URLS <<< "${YOUTUBE_RTMP_URLS}"
 TEE_OUTPUTS=""
 for url in "${URLS[@]}"; do
@@ -28,12 +27,12 @@ for url in "${URLS[@]}"; do
 done
 TEE_OUTPUTS="${TEE_OUTPUTS%|}"
 
-# بث مستقر بدون لاك أو تأخير: 720p @ 30fps, 3000kbps CBR, Keyframe كل ثانيتين
 timeout 21000 ffmpeg -y \
   -f x11grab -video_size 1280x720 -framerate 30 -i :99.0 \
   -f pulse -i virtual_speaker.monitor \
-  -c:v libx264 -preset veryfast -tune zerolatency \
+  -c:v libx264 -preset veryfast -tune zerolatency -profile:v main \
+  -r 30 -g 60 -keyint_min 60 -sc_threshold 0 \
   -b:v 3000k -minrate 3000k -maxrate 3000k -bufsize 6000k \
-  -pix_fmt yuv420p -g 60 -keyint_min 60 \
-  -c:a aac -b:a 128k -ar 44100 \
+  -pix_fmt yuv420p \
+  -c:a aac -b:a 128k -ar 44100 -ac 2 \
   -f tee -map 0:v -map 1:a "${TEE_OUTPUTS}" || true
