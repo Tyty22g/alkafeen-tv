@@ -20,6 +20,7 @@ pactl set-default-sink virtual_speaker
 export PULSE_SINK=virtual_speaker
 
 chromium-browser --no-sandbox --kiosk \
+  --disable-dev-shm-usage --disable-gpu \
   --disable-features=TranslateUI --no-first-run --no-default-browser-check \
   --autoplay-policy=no-user-gesture-required \
   --window-size=1280,720 http://localhost:3000 &
@@ -36,14 +37,14 @@ done
 TEE_OUTPUTS="${TEE_OUTPUTS%|}"
 
 timeout 21000 ffmpeg -y \
-  -f x11grab -draw_mouse 0 -video_size 1280x720 -framerate 30 -i :99.0 \
-  -f pulse -i virtual_speaker.monitor \
+  -thread_queue_size 512 -f x11grab -draw_mouse 0 -video_size 1280x720 -framerate 25 -i :99.0 \
+  -thread_queue_size 512 -f pulse -i virtual_speaker.monitor \
   -stream_loop -1 -i bg_music.mp3 \
   -filter_complex "[2:a]volume=0.25[bg];[1:a][bg]amix=inputs=2:duration=first[aout]" \
   -map 0:v -map "[aout]" \
   -c:v libx264 -preset ultrafast -tune zerolatency -profile:v main \
-  -r 30 -g 60 -keyint_min 60 -sc_threshold 0 \
-  -b:v 3000k -minrate 3000k -maxrate 3000k -bufsize 6000k \
+  -r 25 -g 50 -keyint_min 50 -sc_threshold 0 \
+  -b:v 2500k -minrate 2500k -maxrate 2500k -bufsize 5000k \
   -pix_fmt yuv420p \
   -c:a aac -b:a 128k -ar 44100 -ac 2 \
   -f tee "${TEE_OUTPUTS}" || true
