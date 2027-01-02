@@ -21,7 +21,7 @@ export PULSE_SINK=virtual_speaker
 
 chromium-browser --no-sandbox --kiosk \
   --disable-dev-shm-usage --disable-gpu \
-  --disable-features=TranslateUI --no-first-run --no-default-browser-check \
+  --disable-features=Translate --no-first-run --no-default-browser-check \
   --autoplay-policy=no-user-gesture-required \
   --window-size=1280,720 http://localhost:3000 &
 sleep 5
