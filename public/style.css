@@ -37,12 +37,6 @@ body {
   top: -150px;
   right: -100px;
   background: radial-gradient(circle, rgba(255, 40, 40, 0.22), transparent 70%);
-  animation: pulseGlow 8s ease-in-out infinite alternate;
-}
-
-@keyframes pulseGlow {
-  from { opacity: 0.4; transform: scale(1); }
-  to { opacity: 0.85; transform: scale(1.1); }
 }
 
 .top-bar {
@@ -255,6 +249,7 @@ body {
   font-weight: 700;
   color: #fff5f5;
   padding-right: 100%;
+  will-change: transform;
   animation: tickerScroll 65s linear infinite;
 }
 
